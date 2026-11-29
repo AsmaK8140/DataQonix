@@ -141,7 +141,7 @@ async function callGemini(apiKey, model, userText, fast = true) {
   return JSON.parse(stripped);
 }
 
-export default async (req) => {
+async function handle(req) {
   if (req.method !== "POST") return json(405, { error: "Use POST." });
 
   const apiKey = Netlify.env.get("GEMINI_API_KEY");
@@ -203,9 +203,21 @@ export default async (req) => {
     return json(504, { error: "The AI took too long to answer. Please try again." });
   }
   if (lastErr?.status === 400 || lastErr?.status === 403) {
-    return json(502, { error: "The AI key was rejected. Check GEMINI_API_KEY in Netlify." });
+    return json(502, { error: `The AI key was rejected (${lastErr.status}). Check GEMINI_API_KEY in Netlify. ${String(lastErr?.detail || "").slice(0, 160)}` });
   }
-  return json(502, { error: "The AI could not answer right now. Please try again." });
+  return json(502, {
+    error: `The AI could not answer right now (${lastErr?.status || "error"}: ${String(lastErr?.detail || lastErr?.message || "").slice(0, 160)}). Please try again.`,
+  });
+}
+
+// Safety net: always answer with a readable JSON error instead of crashing.
+export default async (req) => {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error("DataQonix crash:", e);
+    return json(500, { error: `Server error: ${String(e?.message || e).slice(0, 200)}` });
+  }
 };
 
 export const config = { path: "/api/ask" };
