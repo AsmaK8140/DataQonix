@@ -45,7 +45,12 @@ async function askServer(payload) {
   } catch {
     /* ignore */
   }
-  if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  if (!res.ok) {
+    if (data.error) throw new Error(data.error);
+    if (res.status === 404) throw new Error("The AI service is not set up yet (404). Please redeploy.");
+    if (res.status === 502 || res.status === 504) throw new Error(`The AI took too long to answer (${res.status}). Please try again.`);
+    throw new Error(`Something went wrong (${res.status}). Please try again.`);
+  }
   return data.result;
 }
 

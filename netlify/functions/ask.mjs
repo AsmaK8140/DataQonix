@@ -185,4 +185,4 @@ export default async (req) => {
   return json(502, { error: "The AI could not answer right now. Please try again." });
 };
 
-export const config = { path: "/api/ask" };
+export const config = { path: "/api/ask-legacy" };
