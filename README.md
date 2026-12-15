@@ -1,38 +1,31 @@
-# DataQonix — AI Data Engineering Agent (V1)
+# DataQonix: AI Data Engineering Agent
 
 **From vague requirements to trusted pipelines.**
 
-DataQonix turns a vague business requirement into a build-ready plan before any code is written:
+Live: https://dataqonix.netlify.app
 
-1. Describe the requirement (e.g. "Monthly revenue by region")
-2. Answer 3–5 clarifying questions a senior data engineer would ask
-3. Get a plan with:
-   - What the manager really wants
-   - A clear spec (metrics, rules, edge cases)
-   - A fact/dimension data model
-   - Starter Snowflake SQL or a dbt model, plus data quality tests
-   - A ready prompt for Snowflake CoCo or dbt Copilot
+DataQonix thinks like a senior data engineer. It asks the questions people forget, then gives a build-ready plan, and a ready prompt for tools like Snowflake Cortex Code (CoCo) or dbt Copilot.
 
-Privacy-first: it never needs real company data, and it warns you if you paste emails, keys, account URLs or real table names.
+## Tools
 
-## Tech
+| Tool | What you get |
+|---|---|
+| Plan a requirement | Clarifying questions, spec, data model, starter SQL or dbt, tests, ready prompt |
+| Review SQL | Health score, problems, cheaper rewrite, credit-saving tips, before vs after |
+| Data quality | Risky columns, tests (dbt, SQL or Snowflake DMFs), monitoring, runbook |
+| Ship to Snowflake | Best run method, warehouse and budget guard, alerts, release checklist, rollback |
+| Ask DataQonix | Chat that knows what is on screen, with multiple chats |
+| History | Last 20 results, saved in the browser |
 
-- React + Vite frontend
-- Netlify Function (`netlify/functions/ask.mjs`) that calls the Google Gemini API, so the API key stays secret on the server
-- Hosted on Netlify
+Privacy first: it never needs real company data, and it flags emails, keys, account URLs and real-looking table names before anything is sent.
 
-## Deploy
+## How it is built
 
-1. Push this repo to GitHub.
-2. In Netlify: **Add new project → Import an existing project → GitHub → dataqonix**.
-3. Build settings come from `netlify.toml` (build: `npm run build`, publish: `dist`).
-4. Add an environment variable: `GEMINI_API_KEY` = your Gemini API key.
-5. Deploy.
+- `site/index.html`: the whole app, one HTML file, no build step.
+- `netlify/edge-functions/ask.js`: the AI server at `/api/ask`. It keeps the Gemini key secret, starts the reply at once so long answers do not time out, finds a working Gemini model by itself, and only accepts DataQonix prompts.
+- Voice uses the browser's built-in speech.
 
-Optional: set `GEMINI_MODEL` to override the model (comma-separated list to try in order).
+## Settings in Netlify
 
-## Roadmap
-
-- V2: SQL review and Snowflake cost optimization
-- V3: Automated data quality checks
-- V4: Run natively inside Snowflake
+- `GEMINI_API_KEY` (required): a free key from Google AI Studio. Use a project with no billing so it can never cost money.
+- `GEMINI_MODEL` (optional): model names to try, comma separated.

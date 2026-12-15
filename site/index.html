@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataQonix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm, senior engineering console, light theme only, styled to match the owner portfolio
+   IDEA an agent workspace like a data platform console: sidebar, run trace, tabbed outputs
+   PICTURE the agent run panel: requirement in, questions found, trace of steps, deliverables out
+   COLOUR Snowflake Blue: pale cool ground #F7FAFD, navy ink #0F2133, one data-platform blue #1B6CB5, green only for done
+   TYPE Inter throughout on a strict scale (12 13 14 15 16 18 24 28), JetBrains Mono for code
+   LAYOUT laptop: 248px sidebar, slim top bar, content to 1120px; phone: top nav bar, one column */
+:root{color-scheme:light;--bg:#F7FAFD;--card:#FFFFFF;--side:#EDF4FA;--ink:#0F2133;--ink2:#2A3F55;--mute:#56697E;--faint:#8798AA;--line:#E1E9F1;--line2:#C9D6E3;--soft:#EAF2F9;--acc:#1B6CB5;--acch:#155A98;--accbg:#E5F0FA;--accln:#BCD6EE;--ok:#2E8A5F;--okbg:#E3F3EA;--warn:#B54708;--warnbg:#FFF1E6;--warnln:#F5C9A6;--codebg:#F1F5F9;--t:150ms ease;--font:"Inter";--hd:var(--font);--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.55 var(--font),system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--hd);font-weight:600;letter-spacing:-.01em;text-wrap:balance;margin:0;color:var(--ink)}
+p{margin:0}
+svg{flex:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 14px/1.4 var(--font),system-ui,sans-serif;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer;transition:background var(--t),border-color var(--t),color var(--t),box-shadow var(--t)}
+button:hover{background:var(--soft);border-color:#B8BFCC}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.pri:hover{background:var(--acch);border-color:var(--acch)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.mini{min-height:32px;padding:0 10px;font-size:13px;border-radius:7px;gap:6px}
+button svg{width:16px;height:16px}
+button.mini svg{width:14px;height:14px}
+.hidden{display:none!important}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--side);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 6px}
+.brand svg{width:30px;height:30px}
+.brand b{display:block;font:700 18px/1.1 var(--hd);letter-spacing:-.01em}
+.brand small{display:block;font-size:12px;line-height:1.3;color:var(--mute);margin-top:2px}
+.navlist{display:flex;flex-direction:column;gap:2px}
+.navlab{font-size:12px;font-weight:500;color:var(--faint);padding:14px 10px 6px}
+.nav{justify-content:flex-start;gap:10px;width:100%;min-height:38px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink2);text-align:left;font-weight:500}
+.nav svg{width:17px;height:17px;color:var(--faint)}
+.nav span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav:hover{background:var(--soft);border-color:transparent}
+.nav[aria-current=page]{background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:0 1px 2px rgba(58,28,17,.05)}
+.nav[aria-current=page] svg{color:var(--acc)}
+.soon{display:inline-flex;font-size:12px;font-weight:600;line-height:1;padding:4px 7px;border-radius:6px;background:var(--soft);color:var(--mute)}
+.sidefoot{margin-top:auto;display:grid;gap:10px}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.status.on .dot{background:#3FB27F;box-shadow:0 0 0 3px #3FB27F33}
+.statuscard{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:grid;gap:6px}
+.statuscard p{font-size:12px;line-height:1.5;color:var(--mute)}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:16px;height:56px;padding:0 40px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.crumb{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center;flex:1;white-space:nowrap;overflow:hidden}
+.crumb b{color:var(--ink);font-weight:500}
+.pagehead{padding:36px 40px 0;max-width:1120px}
+.pagehead h1{font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.pagehead p{color:var(--mute);margin-top:10px;max-width:68ch}
+.content{padding:28px 40px 96px;max-width:1120px}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;gap:10px;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--card)}
+  .brand small,.navlab,.sidefoot,.topbar{display:none}
+  .brand{padding:0}.brand b{font-size:15px}.brand svg{width:26px;height:26px}
+  .navlist{flex-direction:row}
+  .nav{width:auto;min-height:36px;white-space:nowrap}.nav .soon{display:none}
+  .brand,.navlist,.nav,.nav span{flex:none;overflow:visible}
+  .pagehead{padding:24px 16px 0}.pagehead h1{font-size:24px}.content{padding:20px 16px 96px}
+}
+
+/* ---------- cards & forms ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:0 1px 2px rgba(58,28,17,.04)}
+@media(max-width:600px){.card{padding:16px}}
+.card h2{font-size:18px;line-height:1.25;margin-bottom:6px}
+.card h3{font-size:15px;line-height:1.35}
+.lede{margin:0 0 20px;color:var(--mute);font-size:14px}
+.lb{display:block;font-size:14px;font-weight:500;color:var(--ink2);margin:0 0 8px}
+textarea,select,input[type=text]{width:100%;font:400 14px/1.55 var(--font),system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:12px 14px;transition:border-color var(--t),box-shadow var(--t)}
+textarea{resize:vertical}
+select{min-height:42px;padding:0 12px;font-size:14px}
+textarea:focus,select:focus,input[type=text]:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(122,74,110,.14)}
+textarea::placeholder{color:var(--faint)}
+textarea.mono{font:400 14px/1.6 var(--mono);min-height:220px;background:var(--codebg)}
+#req{min-height:120px}
+.hintrow{display:flex;justify-content:space-between;gap:16px;margin-top:8px;font-size:13px;color:var(--mute)}
+.hintrow span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;flex-wrap:wrap;padding:3px;gap:3px;background:var(--soft);border:1px solid var(--line);border-radius:9px}
+.seg button{flex:1 1 auto;white-space:nowrap;min-height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--mute)}
+.seg button:hover{background:transparent;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(58,28,17,.1),0 0 0 1px var(--line)}
+.block{width:100%;margin-top:24px;min-height:46px;font-size:14px}
+.aistate{margin:10px 0 0;font-size:13px;color:var(--mute);display:flex;justify-content:center;align-items:center;gap:8px}
+.samples{margin-top:20px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.scard{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;text-align:left;padding:14px;border-radius:10px;min-height:0;border-color:var(--line)}
+.scard:hover{border-color:var(--accln);background:var(--accbg)}
+.ico{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--accbg);color:var(--acc);flex:none;margin-bottom:4px}
+.ico svg{width:17px;height:17px}
+.scard strong{font:600 14px/1.35 var(--hd);letter-spacing:-.01em}
+.scard small{font-size:13px;line-height:1.5;color:var(--mute);font-weight:400}
+
+/* ---------- overview ---------- */
+.herobtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.runcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(58,28,17,.04),0 12px 32px -12px rgba(58,28,17,.12)}
+.runhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--side);font-size:13px;color:var(--mute)}
+.runhead b{color:var(--ink);font-weight:600;font-size:14px}
+.runhead .meta{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.runbody{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.runcol{padding:20px 22px}
+.runcol+.runcol{border-left:1px solid var(--line)}
+.rl{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 10px}
+.quote{font-size:16px;line-height:1.5;font-weight:500;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.gaps{display:grid;gap:8px;margin-top:18px}
+.gap{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:baseline;font-size:14px}
+.gap .tg{font-size:12px;font-weight:600;color:var(--acc);background:var(--accbg);padding:2px 8px;border-radius:6px;white-space:nowrap;justify-self:start}
+.gap span:last-child{color:var(--ink2)}
+.trace{list-style:none;margin:0;padding:0;display:grid}
+.trace li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);align-items:start}
+.trace li:last-child{border-bottom:0}
+.trace .ck{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--okbg);color:var(--ok);margin-top:1px}
+.trace .ck svg{width:12px;height:12px}
+.trace strong{display:block;font-size:14px;font-weight:600}
+.trace span{display:block;font-size:13px;color:var(--mute)}
+.trace time{font:500 12px var(--mono);color:var(--faint);white-space:nowrap;padding-top:2px}
+.outs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 18px;border-top:1px solid var(--line);background:var(--side)}
+.outs .rl{margin:0 6px 0 0}
+@media(max-width:760px){.runbody{grid-template-columns:minmax(0,1fr)}.runcol+.runcol{border-left:0;border-top:1px solid var(--line)}.runhead .meta{margin-left:0}}
+.sectitle{font-size:18px;margin:44px 0 6px}
+.secsub{color:var(--mute);font-size:14px;margin-bottom:16px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1200px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tools{grid-template-columns:minmax(0,1fr)}}
+.tool{display:flex;flex-direction:column;gap:8px}
+.tool .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tool p{color:var(--mute);font-size:14px;flex:1}
+.tool button{align-self:flex-start;margin-top:8px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ok)}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:#3FB27F}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fstep{padding:20px;background:var(--card)}
+.fstep+.fstep{border-left:1px solid var(--line)}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.fstep:nth-child(3){border-left:0}.fstep:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}.fstep+.fstep{border-left:0;border-top:1px solid var(--line)}}
+.fstep b{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--accbg);color:var(--acc);font:600 13px var(--hd);margin-bottom:12px}
+.fstep strong{display:block;font:600 15px/1.35 var(--hd);margin-bottom:4px}
+.fstep span{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.road{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.road li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px}
+.road .rd{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+.road .rd.done{background:#3FB27F}.road .rd.next{background:var(--acc)}
+.road em{font-style:normal;font-size:13px;color:var(--mute)}
+.plist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px;font-size:14px;color:var(--ink2)}
+.plist li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px}
+.plist svg{width:16px;height:16px;color:var(--acc);margin-top:4px}
+
+/* ---------- plan steps ---------- */
+.steps{display:flex;align-items:center;gap:10px;margin:0 0 20px;scroll-margin-top:72px}
+.st{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:14px;font-weight:500;white-space:nowrap}
+.st b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);background:var(--card);font:600 13px var(--hd);color:var(--mute)}
+.st.on{color:var(--ink)}.st.on b{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 0 4px var(--accbg)}
+.st.done{color:var(--ink2)}.st.done b{background:var(--okbg);border-color:#B9E3CC;color:var(--ok);font-size:0}.st.done b::after{content:"✓";font-size:14px}
+.ln{flex:1;height:1px;min-width:16px;background:var(--line2)}.ln.done{background:#B9E3CC}
+@media(max-width:600px){.st span{display:none}.st.on span{display:inline}}
+.q{border-top:1px solid var(--line);padding:20px 0 8px}
+.q:first-of-type{border-top:0;padding-top:8px}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);background:var(--accbg);padding:2px 8px;border-radius:6px;margin-bottom:8px}
+.q h3{margin:0 0 4px;font-size:16px;line-height:1.4}
+.q .why{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{border-radius:999px}
+.q textarea{min-height:72px}
+.restated{display:flex;gap:12px;background:var(--accbg);border:1px solid var(--accln);border-radius:10px;padding:12px 16px;margin:0 0 8px;font-size:14px}
+.restated svg{width:18px;height:18px;color:var(--acc);margin-top:3px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-top:24px}
+
+/* ---------- results ---------- */
+.reshead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.reshead h2{margin:0;font-size:18px}
+.otabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 16px;scrollbar-width:thin}
+.otabs button{flex:none;min-height:42px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mute);padding:0 12px;margin-bottom:-1px}
+.otabs button:hover{background:transparent;color:var(--ink)}
+.otabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+.sec{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.sechead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 10px 18px;background:var(--side);border-bottom:1px solid var(--line)}
+.sechead h3{margin:0;font-size:15px;flex:1}
+.secbody{padding:8px 20px 18px}
+.secbody h4{font-size:14px;margin:18px 0 8px}
+.secbody ul,.secbody ol{padding-left:22px;margin:8px 0}
+.secbody li{margin:4px 0}
+.secbody p{margin:8px 0}
+code{font:400 13px var(--mono);background:var(--codebg);border:1px solid var(--line);padding:0 5px;border-radius:4px;overflow-wrap:anywhere}
+.code{border-radius:10px;overflow:hidden;margin:12px 0;background:var(--codebg);border:1px solid var(--line)}
+.codebar{display:flex;justify-content:space-between;align-items:center;padding:5px 6px 5px 14px;color:var(--mute);border-bottom:1px solid var(--line);font:500 12px var(--mono);background:var(--card)}
+pre{margin:0;padding:14px 16px 16px;overflow-x:auto;color:var(--ink);font:400 13px/1.65 var(--mono)}
+pre code{background:none;border:0;padding:0;overflow-wrap:normal}
+.promptbox{white-space:pre-wrap;font:400 13px/1.65 var(--mono);background:var(--codebg);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px 12px;vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--ink2);background:var(--side)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:500}.stack td:empty{display:none}}
+.score{display:flex;align-items:center;gap:20px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 20px}
+.ring{--c:var(--acc);display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);flex:none}
+.ring span{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--card);font:700 18px var(--hd)}
+.ring.lo{--c:#E8590C}.ring.mid{--c:#D4A106}.ring.hi{--c:#3FB27F}
+.score strong{display:block;font:600 15px/1.4 var(--hd)}.score p{color:var(--mute);font-size:14px;margin-top:2px}
+.score .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+body.notts .spk{display:none!important}
+.spk[aria-pressed=true]{background:var(--accbg);border-color:var(--accln);color:var(--acc)}
+.loading{display:flex;gap:12px;align-items:center;padding:24px 0;color:var(--mute)}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--acc);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.run{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--card);margin:4px 0}
+.run .rh{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:10px}
+.run ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.run li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--faint);padding:4px 0}
+.run li i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line2);flex:none;font-style:normal;font-size:10px}
+.run li.on{color:var(--ink)}.run li.on i{border-color:var(--acc);border-top-color:transparent;animation:sp .9s linear infinite}
+.run li.ok{color:var(--ink2)}.run li.ok i{background:var(--okbg);border-color:#B9E3CC;color:var(--ok)}
+.run small{display:block;margin-top:10px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.spin,.run li.on i{animation:none}}
+.err{display:flex;gap:10px;align-items:flex-start;background:var(--warnbg);border:1px solid var(--warnln);border-radius:10px;padding:12px 16px;margin:16px 0;color:#7A2E0E;font-size:14px}
+.err svg{width:18px;height:18px;margin-top:2px;color:var(--warn)}
+
+/* ---------- assistant ---------- */
+.fab{display:none!important}
+@media(max-width:900px){.fab{display:inline-flex!important}}
+.fab{position:fixed;right:20px;bottom:20px;z-index:30;min-height:48px;padding:0 18px;border-radius:999px;box-shadow:0 8px 24px rgba(122,74,110,.3)}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:40;width:min(420px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-16px 0 48px rgba(58,28,17,.12);display:flex;flex-direction:column;transform:translateX(105%);transition:transform 220ms ease;visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+@media(prefers-reduced-motion:reduce){.drawer{transition:none}}
+.dhead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dhead .av{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--acc);color:#fff;flex:none}
+.dhead .av svg{width:17px;height:17px}
+.dhead strong{display:block;font:600 15px/1.3 var(--hd)}
+.dhead small{display:block;font-size:12px;color:var(--mute)}
+.dhead .x{margin-left:auto;min-height:32px;width:32px;padding:0}
+.ctx{display:flex;gap:8px;margin:12px 16px 0;padding:9px 12px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-size:13px;color:var(--mute)}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.55}
+.msg.u{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+.msg.a{align-self:flex-start;background:var(--soft);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.a p{margin:6px 0}.msg.a ul,.msg.a ol{margin:6px 0;padding-left:20px}
+.msg.a .code{margin:8px 0}
+.msg .mfoot{display:flex;gap:6px;margin-top:8px}
+.welcome{font-size:14px;color:var(--mute);padding:4px 2px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.dchips button{min-height:30px;padding:0 11px;font-size:13px;border-radius:999px;color:var(--ink2)}
+.dform{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--line)}
+.dform textarea{min-height:44px;max-height:140px;padding:10px 12px;font-size:14px}
+.dform button{min-height:44px}
+.dwarn{margin:0 16px 10px;padding:10px 12px;border-radius:8px;background:var(--warnbg);border:1px solid var(--warnln);font-size:13px}
+.dwarn .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.scrim{position:fixed;inset:0;background:rgba(58,28,17,.3);z-index:35;display:none}
+.scrim.show{display:block}
+
+/* ---------- sensitive dialog ---------- */
+.overlay{position:fixed;inset:0;background:rgba(58,28,17,.4);display:none;place-items:center;padding:16px;z-index:60}
+.overlay.show{display:grid}
+.dlg{background:var(--card);border-radius:14px;max-width:520px;width:100%;padding:24px;box-shadow:0 24px 64px rgba(58,28,17,.24)}
+.dlg .wi{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--warnbg);color:var(--warn);margin-bottom:14px}
+.dlg .wi svg{width:20px;height:20px}
+.dlg h3{margin:0 0 6px;font-size:18px}
+.dlg p{color:var(--mute)}
+.dlg ul{padding-left:20px;margin:12px 0;font-size:14px}
+.dlg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+
+
+/* ---------- multiple chats ---------- */
+.dhead .hb{display:flex;gap:6px;margin-left:auto}
+.dhead .hb button{white-space:nowrap}
+.dhead strong{white-space:nowrap}
+@media(max-width:480px){.dhead{gap:8px;padding:12px}.dhead .av{display:none}.dhead .hb button{padding:0 8px}}
+.clist{border-bottom:1px solid var(--line);max-height:42%;overflow-y:auto;padding:8px 10px;background:var(--side)}
+.clist p{font-size:12px;font-weight:600;color:var(--mute);padding:4px 6px 6px}
+.citem{display:flex;align-items:center;gap:4px;border-radius:8px}
+.citem button.co{flex:1;justify-content:flex-start;text-align:left;min-height:40px;border:0;background:transparent;padding:4px 8px;display:block}
+.citem button.co strong{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.citem button.co small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.citem:hover{background:var(--soft)}
+.citem.on{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.citem .cdel{min-height:30px;width:30px;padding:0;border:0;background:transparent;color:var(--faint)}
+.citem .cdel:hover{color:var(--warn);background:transparent}
+.ctitle{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+/* ---------- V3 / V4 / history ---------- */
+#qOut,#sOut,#rout{scroll-margin-top:72px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin:0 0 12px}
+.kpi{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px}
+.kpi b{display:block;font:700 24px/1.15 var(--hd);letter-spacing:-.01em;color:var(--acc);overflow-wrap:anywhere}
+.kpi b.sm{font-size:16px;line-height:1.3}
+.kpi span{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.sumrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--accbg);margin:0 0 20px;font-size:14px}
+.sumrow p{flex:1 1 30ch}
+.rbtn{display:flex;gap:8px;flex-wrap:wrap}
+.lbrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.lbrow .lb{margin:0}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.hlist{display:grid}
+.hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.hrow:first-child{border-top:0;padding-top:4px}
+.hrow strong{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow small{display:block;font-size:13px;color:var(--mute)}
+.htag{font-size:12px;font-weight:600;color:var(--acc);background:var(--accbg);padding:3px 9px;border-radius:6px;white-space:nowrap}
+.hrow .rbtn{flex-wrap:nowrap}
+@media(max-width:600px){.hrow{grid-template-columns:minmax(0,1fr)}.hrow .htag{justify-self:start}}
+.empty{text-align:center;padding:32px 16px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font:700 18px var(--hd);margin-bottom:6px}
+.empty .rbtn{justify-content:center;margin-top:16px}
+
+/* ---------- type scale: 12 · 13 · 14 · 15 · 16 · 18 · 24 · 28 (Inter, like Linear / Vercel / Notion) ---------- */
+body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
+.pagehead p{font-size:15px;line-height:1.6}
+.msg{font-size:14px;line-height:1.6}
+.secbody{font-size:14px;line-height:1.6}
+@media(max-width:600px){textarea,select,input[type=text],.dform textarea{font-size:16px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="DataQonix">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--acc)"/><circle cx="15" cy="15" r="7" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="15" cy="15" r="2.2" fill="#fff"/><path d="M19.6 19.6 24.5 24.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <div><b>DataQonix</b><small>AI data engineering agent</small></div>
+    </div>
+    <nav class="navlist" aria-label="Pages">
+      <button class="nav" data-page="home"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="5.5" height="5.5" rx="1.2"/><rect x="10" y="2.5" width="5.5" height="5.5" rx="1.2"/><rect x="2.5" y="10" width="5.5" height="5.5" rx="1.2"/><rect x="10" y="10" width="5.5" height="5.5" rx="1.2"/></svg><span>Overview</span></button>
+      <div class="navlab">Tools</div>
+      <button class="nav" data-page="plan"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2.5" width="12" height="13" rx="2"/><path d="M6 6.5h6M6 9.5h6M6 12.5h3.5"/></svg><span>Plan a requirement</span></button>
+      <button class="nav" data-page="review"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5 2 9l3.5 4M12.5 5 16 9l-3.5 4M10.5 3l-3 12"/></svg><span>Review SQL</span></button>
+      <button class="nav" data-page="quality"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.8 3 4v4.5c0 3.4 2.5 6.2 6 7.7 3.5-1.5 6-4.3 6-7.7V4z"/><path d="m6.3 9 1.9 1.9 3.6-3.8"/></svg><span>Data quality</span></button>
+      <button class="nav" data-page="ship"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V2.5M5.5 6 9 2.5 12.5 6"/><path d="M2.5 10.5v4.5h13v-4.5"/></svg><span>Ship to Snowflake</span></button>
+      <div class="navlab">Workspace</div>
+      <button class="nav" data-page="history"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6.5"/><path d="M9 5.5V9l2.5 1.5"/></svg><span>History</span></button>
+    </nav>
+    <div class="sidefoot">
+      <div class="statuscard">
+        <div class="status" data-status><i class="dot"></i><span>Connecting…</span></div>
+        <p>No company data needed. Sensitive text is flagged before anything is sent.</p>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">DataQonix <span>/</span> <b id="crumb">Overview</b></div>
+      <div class="status" data-status><i class="dot"></i><span>Connecting…</span></div>
+      <button class="pri" id="sideAsk"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5 10.6 7.4 15.5 9l-4.9 1.6L9 15.5l-1.6-4.9L2.5 9l4.9-1.6z"/></svg>Ask DataQonix</button>
+    </header>
+
+    <!-- ================= OVERVIEW ================= -->
+    <section data-view="home">
+      <div class="pagehead">
+        <h1>From vague requirements to trusted pipelines</h1>
+        <p>DataQonix thinks like a senior data engineer. It asks the questions people forget, then hands you a spec, data model, starter code, tests and a ready prompt for CoCo or dbt Copilot.</p>
+        <div class="herobtns"><button class="pri" data-goto="plan">Plan a requirement</button><button data-goto="review">Review a SQL query</button></div>
+      </div>
+      <div class="content">
+        <div class="runcard" aria-label="Example run">
+          <div class="runhead"><b>Example run</b><span>Plan a requirement</span>
+            <div class="meta"><span class="pill">Snowflake SQL</span><span class="pill">CoCo prompt</span><span class="pill">Generic names only</span></div></div>
+          <div class="runbody">
+            <div class="runcol">
+              <p class="rl">Requirement from the manager</p>
+              <p class="quote">Monthly revenue by region for the leadership dashboard.</p>
+              <p class="rl" style="margin-top:20px">Gaps the agent found</p>
+              <div class="gaps">
+                <div class="gap"><span class="tg">Grain</span><span>One row per month per region?</span></div>
+                <div class="gap"><span class="tg">Refunds</span><span>Subtract refunds, or show gross?</span></div>
+                <div class="gap"><span class="tg">Timezone</span><span>Month boundary in UTC or local time?</span></div>
+                <div class="gap"><span class="tg">Region</span><span>Customer moved region: old or new?</span></div>
+              </div>
+            </div>
+            <div class="runcol">
+              <p class="rl">Agent trace</p>
+              <ol class="trace">
+                <li><i class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></i><div><strong>Restated the ask</strong><span>Net revenue, monthly, by customer region, for leadership.</span></div><time>step 1</time></li>
+                <li><i class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></i><div><strong>Asked 4 clarifying questions</strong><span>Empty answers get a sensible default, listed as assumptions.</span></div><time>step 2</time></li>
+                <li><i class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></i><div><strong>Designed the model</strong><span><code>fct_orders</code> at order grain, joined to <code>dim_region</code> and <code>dim_date</code>.</span></div><time>step 3</time></li>
+                <li><i class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></i><div><strong>Wrote starter SQL and 5 tests</strong><span>Filters early, no <code>SELECT *</code>, incremental where it fits.</span></div><time>step 4</time></li>
+                <li><i class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></i><div><strong>Prepared the CoCo prompt</strong><span>Uses placeholders like <code>&lt;your_orders_table&gt;</code> to map at work.</span></div><time>step 5</time></li>
+              </ol>
+            </div>
+          </div>
+          <div class="outs"><span class="rl">You get</span><span class="pill">Manager summary</span><span class="pill">Spec</span><span class="pill">Data model</span><span class="pill">Code &amp; tests</span><span class="pill">Ready prompt</span></div>
+        </div>
+
+        <h2 class="sectitle">Tools</h2>
+        <p class="secsub">Each tool runs on AI and keeps your inputs in this browser only.</p>
+        <div class="tools">
+          <div class="card tool"><div class="top"><span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2.5" width="12" height="13" rx="2"/><path d="M6 6.5h6M6 9.5h6M6 12.5h3.5"/></svg></span><span class="live">Live</span></div><h3>Plan a requirement</h3><p>Turn a manager's vague ask into a spec, data model, starter SQL or dbt, tests and a CoCo prompt.</p><button data-goto="plan">Open</button></div>
+          <div class="card tool"><div class="top"><span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5 2 9l3.5 4M12.5 5 16 9l-3.5 4M10.5 3l-3 12"/></svg></span><span class="live">Live</span></div><h3>Review SQL</h3><p>Find problems, get a cheaper rewrite, credit-saving tips and a before-vs-after view.</p><button data-goto="review">Open</button></div>
+          <div class="card tool"><div class="top"><span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.8 3 4v4.5c0 3.4 2.5 6.2 6 7.7 3.5-1.5 6-4.3 6-7.7V4z"/><path d="m6.3 9 1.9 1.9 3.6-3.8"/></svg></span><span class="live">Live</span></div><h3>Data quality</h3><p>Describe a table and get risky columns, tests, monitoring and a runbook for failures.</p><button data-goto="quality">Open</button></div>
+          <div class="card tool"><div class="top"><span class="ico"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V2.5M5.5 6 9 2.5 12.5 6"/><path d="M2.5 10.5v4.5h13v-4.5"/></svg></span><span class="live">Live</span></div><h3>Ship to Snowflake</h3><p>Get a deploy pack: best run method, warehouse and budget guard, alerts, release checklist and rollback.</p><button data-goto="ship">Open</button></div>
+        </div>
+
+        <h2 class="sectitle">How it works</h2>
+        <p class="secsub">The agent does the thinking. Your company's own tools do the running.</p>
+        <div class="flow">
+          <div class="fstep"><b>1</b><strong>Describe</strong><span>Type the ask or paste a query, with generic names only.</span></div>
+          <div class="fstep"><b>2</b><strong>Clarify</strong><span>DataQonix asks what a senior engineer would ask.</span></div>
+          <div class="fstep"><b>3</b><strong>Get the plan</strong><span>Spec, model, code, tests and credit tips, in clean tabs.</span></div>
+          <div class="fstep"><b>4</b><strong>Test and ship</strong><span>Add quality checks, get a deploy pack, then paste the ready prompt into CoCo at work.</span></div>
+        </div>
+
+        <div class="two">
+          <div class="card"><h3>Privacy first</h3>
+            <ul class="plist">
+              <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.3 3 3 7-7"/></svg><span>Never needs real data, table names or credentials.</span></li>
+              <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.3 3 3 7-7"/></svg><span>Flags emails, keys, account URLs and real-looking table names before anything is sent.</span></li>
+              <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.3 3 3 7-7"/></svg><span>The final step runs inside your company's own tools.</span></li>
+            </ul></div>
+          <div class="card"><h3>Roadmap</h3>
+            <ul class="road">
+              <li><i class="rd done"></i><span>Plan a requirement</span><em>Live</em></li>
+              <li><i class="rd done"></i><span>Review SQL and save credits</span><em>Live</em></li>
+              <li><i class="rd done"></i><span>Data quality checks</span><em>Live</em></li>
+              <li><i class="rd done"></i><span>Ship to Snowflake deploy pack</span><em>Live</em></li>
+              <li><i class="rd next"></i><span>Lineage and impact check</span><em>Idea</em></li>
+            </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PLAN ================= -->
+    <section data-view="plan" class="hidden">
+      <div class="pagehead"><h1>Plan a requirement</h1><p>Turn a vague ask into a build-ready plan: answer a few sharp questions, get a spec, data model, starter code, tests and a ready prompt.</p></div>
+      <div class="content">
+        <nav class="steps" aria-label="Progress">
+          <div class="st" id="s1"><b>1</b><span>Requirement</span></div><div class="ln" id="l1"></div>
+          <div class="st" id="s2"><b>2</b><span>Questions</span></div><div class="ln" id="l2"></div>
+          <div class="st" id="s3"><b>3</b><span>Plan</span></div>
+        </nav>
+
+        <section class="card" id="p1">
+          <h2>What did your manager ask for?</h2>
+          <p class="lede">Describe it in your own words. Use generic names only, no real tables, data or IDs.</p>
+          <label class="lb" for="req">Requirement</label>
+          <textarea id="req" maxlength="600" placeholder="e.g. Monthly revenue by region for the leadership dashboard, excluding refunds"></textarea>
+          <div class="hintrow"><span>Tip: name the metric, the grouping and who will use it.</span><span id="cnt">0 / 600</span></div>
+          <div class="samples"><span class="lb">Or start from a sample</span><div class="sgrid" id="samples"></div></div>
+          <div class="grid2">
+            <div><span class="lb" id="tlab">Starter code</span><input type="hidden" id="target" value="snowflake">
+              <div class="seg" id="seg-target" role="group" aria-labelledby="tlab"><button data-v="snowflake">Snowflake SQL</button><button data-v="dbt">dbt model</button></div></div>
+            <div><span class="lb" id="alab">Prompt for</span><input type="hidden" id="ai" value="CoCo (Snowflake Cortex Code)">
+              <div class="seg" id="seg-ai" role="group" aria-labelledby="alab"><button data-v="CoCo (Snowflake Cortex Code)">CoCo</button><button data-v="dbt Copilot">dbt Copilot</button></div></div>
+          </div>
+          <div id="err1"></div>
+          <button class="pri block" id="go1">Ask clarifying questions</button>
+          <p class="aistate" data-aistate>Connecting to the AI…</p>
+        </section>
+
+        <section class="card hidden" id="p2">
+          <h2>A few sharp questions</h2>
+          <p class="lede">Answer what you know. Leave a box empty and DataQonix will pick a sensible default and say so.</p>
+          <div id="qwrap"></div>
+          <div id="err2"></div>
+          <div class="actions"><button id="back2">← Edit requirement</button><button class="pri" id="go2">Build the plan</button></div>
+        </section>
+
+        <section class="hidden" id="p3">
+          <div class="reshead"><h2>Build-ready plan</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="copyAll">Copy all</button><button class="mini" data-ask="Explain this plan to me in simple words. What should I build first?">Ask about this plan</button></div></div>
+          <div id="plan"></div>
+          <div id="err3"></div>
+          <div class="actions"><button id="back3">← Change answers</button><button id="restart">Start a new requirement</button></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================= REVIEW ================= -->
+    <section data-view="review" class="hidden">
+      <div class="pagehead"><h1>Review SQL</h1><p>Paste a query with generic names. DataQonix finds problems, rewrites it to use fewer Snowflake credits and explains every change.</p></div>
+      <div class="content">
+        <section class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px"><label class="lb" for="sql" style="margin:0">SQL query</label><button class="mini" id="rSample">Try a sample query</button></div>
+          <textarea id="sql" class="mono" maxlength="6000" spellcheck="false" placeholder="SELECT * FROM orders o JOIN customers c ON ..."></textarea>
+          <div class="hintrow"><span>Use generic names like orders or customers, never real tables.</span><span id="scnt">0 / 6000</span></div>
+          <div class="grid3">
+            <div><label class="lb" for="wh">Warehouse size</label><select id="wh"><option>Not sure</option><option>X-Small</option><option>Small</option><option>Medium</option><option>Large or bigger</option></select></div>
+            <div><label class="lb" for="tsize">Biggest table</label><select id="tsize"><option>Not sure</option><option>Under 1M rows</option><option>1M to 100M rows</option><option>Over 100M rows</option></select></div>
+            <div><label class="lb" for="freq">How often it runs</label><select id="freq"><option>Not sure</option><option>Once / ad hoc</option><option>Daily</option><option>Hourly</option><option>Every few minutes</option></select></div>
+          </div>
+          <div id="errR"></div>
+          <button class="pri block" id="rGo">Review my SQL</button>
+          <p class="aistate" data-aistate>Connecting to the AI…</p>
+        </section>
+        <div id="rout" style="margin-top:24px"></div>
+      </div>
+    </section>
+
+    <!-- ================= QUALITY (V3) ================= -->
+    <section data-view="quality" class="hidden">
+      <div class="pagehead"><h1>Data quality</h1><p>Describe a table in generic terms. DataQonix finds the risky columns and gives you tests, monitoring and a runbook for when a check fails.</p></div>
+      <div class="content">
+        <section class="card">
+          <div class="samples" style="margin-top:0"><span class="lb">Start from a sample</span><div class="sgrid" id="qSamples"></div></div>
+          <div class="grid3">
+            <div><label class="lb" for="qTable">Table name (generic)</label><input type="text" id="qTable" maxlength="80" placeholder="e.g. fct_orders"></div>
+            <div><label class="lb" for="qType">Table type</label><select id="qType"><option>Fact</option><option>Dimension (SCD type 1)</option><option>Dimension (SCD type 2)</option><option>Staging</option><option>Raw / landing</option><option>Snapshot</option></select></div>
+            <div><label class="lb" for="qGrain">Grain (one row per…)</label><input type="text" id="qGrain" maxlength="120" placeholder="e.g. one row per order"></div>
+          </div>
+          <div style="margin-top:20px"><label class="lb" for="qCols">Columns, one per line (name, type, short note)</label>
+          <textarea id="qCols" class="mono" style="min-height:170px" maxlength="2000" spellcheck="false" placeholder="order_id NUMBER  -- primary key&#10;customer_id NUMBER  -- links to dim_customer&#10;amount NUMBER(12,2)"></textarea>
+          <div class="hintrow"><span>Generic names only. No sample rows needed.</span><span id="qcnt">0 / 2000</span></div></div>
+          <div class="grid2">
+            <div><label class="lb" for="qLoad">How it loads</label><select id="qLoad"><option>Full refresh</option><option>Incremental (append)</option><option>Incremental (merge / upsert)</option><option>CDC stream</option></select></div>
+            <div><label class="lb" for="qFresh">How fresh it must be</label><select id="qFresh"><option>Every few minutes</option><option>Hourly</option><option selected>Daily</option><option>Weekly</option></select></div>
+          </div>
+          <div class="grid2">
+            <div><span class="lb" id="qolab">Checks as</span><input type="hidden" id="qOutv" value="dbt tests">
+              <div class="seg" id="seg-qOutv" role="group" aria-labelledby="qolab"><button data-v="dbt tests">dbt tests</button><button data-v="Snowflake SQL checks">Snowflake SQL</button><button data-v="Snowflake data metric functions (DMFs)">Snowflake DMFs</button></div></div>
+            <div><span class="lb" id="qalab">Prompt for</span><input type="hidden" id="qAi" value="CoCo (Snowflake Cortex Code)">
+              <div class="seg" id="seg-qAi" role="group" aria-labelledby="qalab"><button data-v="CoCo (Snowflake Cortex Code)">CoCo</button><button data-v="dbt Copilot">dbt Copilot</button></div></div>
+          </div>
+          <div id="errQ"></div>
+          <button class="pri block" id="qGo">Find risks and build checks</button>
+          <p class="aistate" data-aistate>Connecting to the AI…</p>
+        </section>
+        <div id="qOut" style="margin-top:24px"></div>
+      </div>
+    </section>
+
+    <!-- ================= SHIP (V4) ================= -->
+    <section data-view="ship" class="hidden">
+      <div class="pagehead"><h1>Ship to Snowflake</h1><p>Tell DataQonix what you are putting into production. It picks the cheapest safe way to run it and gives you a deploy pack: objects, budget guard, alerts, release checklist and rollback.</p></div>
+      <div class="content">
+        <section class="card">
+          <div class="lbrow"><label class="lb" for="sWhat">What are you shipping?</label><button class="mini" id="sFromPlan">Use my current plan</button></div>
+          <textarea id="sWhat" maxlength="600" placeholder="e.g. fct_orders merged hourly from raw.orders, feeds the leadership revenue dashboard"></textarea>
+          <div class="hintrow"><span>Name the model, where it reads from and who uses it.</span><span id="swcnt">0 / 600</span></div>
+          <div class="samples"><span class="lb">Or start from a sample</span><div class="sgrid" id="sSamples"></div></div>
+          <div class="grid3">
+            <div><label class="lb" for="sSched">How often it runs</label><select id="sSched"><option>Every 5 to 15 minutes</option><option selected>Hourly</option><option>Daily</option><option>Weekly</option></select></div>
+            <div><label class="lb" for="sVol">New data per run</label><select id="sVol"><option>Not sure</option><option>Under 1M rows</option><option>1M to 100M rows</option><option>Over 100M rows</option></select></div>
+            <div><label class="lb" for="sBudget">Credit budget per day</label><select id="sBudget"><option>Not sure</option><option>Under 1 credit</option><option>1 to 5 credits</option><option>5 to 20 credits</option><option>Over 20 credits</option></select></div>
+          </div>
+          <div class="grid2">
+            <div><span class="lb" id="smlab">Run it with</span><input type="hidden" id="sMethod" value="Let DataQonix choose">
+              <div class="seg" id="seg-sMethod" role="group" aria-labelledby="smlab"><button data-v="Let DataQonix choose">Best fit</button><button data-v="Snowflake task + stored procedure">Task</button><button data-v="Dynamic table">Dynamic table</button><button data-v="dbt job">dbt job</button></div></div>
+            <div><span class="lb" id="selab">Environments</span><input type="hidden" id="sEnv" value="Dev to Prod">
+              <div class="seg" id="seg-sEnv" role="group" aria-labelledby="selab"><button data-v="Dev to Prod">Dev → Prod</button><button data-v="Dev to Test to Prod">Dev → Test → Prod</button></div></div>
+          </div>
+          <div id="errS"></div>
+          <button class="pri block" id="sGo">Build my deploy pack</button>
+          <p class="aistate" data-aistate>Connecting to the AI…</p>
+        </section>
+        <div id="sOut" style="margin-top:24px"></div>
+      </div>
+    </section>
+
+    <!-- ================= HISTORY ================= -->
+    <section data-view="history" class="hidden">
+      <div class="pagehead"><h1>History</h1><p>Your last 20 results, saved in this browser only. Open one to pick up where you left off.</p></div>
+      <div class="content"><div class="card" id="hist"></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= ASSISTANT ================= -->
+<button class="pri fab" id="fab" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5 10.6 7.4 15.5 9l-4.9 1.6L9 15.5l-1.6-4.9L2.5 9l4.9-1.6z"/></svg>Ask DataQonix</button>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="dtitle">
+  <div class="dhead">
+    <span class="av"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5 10.6 7.4 15.5 9l-4.9 1.6L9 15.5l-1.6-4.9L2.5 9l4.9-1.6z"/></svg></span>
+    <div style="min-width:0"><strong id="dtitle">Ask DataQonix</strong><small class="ctitle" id="ctitle">New chat</small></div>
+    <div class="hb"><button class="mini" id="dlist" aria-expanded="false" aria-controls="clist">Chats</button><button class="mini" id="dnew"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>New chat</button></div>
+    <button class="x" id="dclose" aria-label="Close" style="margin-left:0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+  </div>
+  <div class="clist hidden" id="clist"></div>
+  <div class="ctx" id="ctx"></div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div id="dwarn"></div>
+  <div class="dchips" id="dchips"></div>
+  <form class="dform" id="dform">
+    <textarea id="dq" rows="1" maxlength="1500" placeholder="Ask about your plan, query or results…" aria-label="Your question"></textarea>
+    <button class="pri" id="dsend" type="submit">Send</button>
+  </form>
+</aside>
+
+<div class="overlay" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt">
+  <div class="dlg">
+    <span class="wi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5 18 16.5H2z"/><path d="M10 8v3.5M10 14v.01"/></svg></span>
+    <h3 id="ovt">This looks sensitive</h3>
+    <p style="margin:0">Before sending, check these. They may break your company's data policy:</p>
+    <ul id="ovlist"></ul>
+    <div class="row"><button class="pri" id="ovMask">Mask and continue</button><button id="ovEdit">Go back and edit</button><button id="ovGo">Send anyway</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let sample=null,tts=null,busy=false;
+const ICON={
+  warn:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5 18 16.5H2z"/><path d="M10 8v3.5M10 14v.01"/></svg>',
+  speak:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4"/></svg>',
+  stop:'<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>',
+  info:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M9 8.2v4.3M9 5.6v.01"/></svg>'
+};
+const LISTEN=ICON.speak+'Listen',STOP=ICON.stop+'Stop';
+
+/* ---------------- pages ---------------- */
+const NAMES={home:'Overview',plan:'Plan a requirement',review:'Review SQL',quality:'Data quality',ship:'Ship to Snowflake',history:'History'};
+let page='home';
+function show(p){
+  page=p;
+  $$('[data-view]').forEach(v=>v.classList.toggle('hidden',v.dataset.view!==p));
+  $$('.nav').forEach(n=>n.toggleAttribute('aria-current',false));
+  const n=$(`.nav[data-page="${p}"]`);if(n)n.setAttribute('aria-current','page');
+  $('#crumb').textContent=NAMES[p];
+  store.set('dqxPage',p);renderCtx();renderChips();if(p==='history')renderHist();
+  window.scrollTo({top:0});
+}
+document.addEventListener('click',e=>{
+  const n=e.target.closest('[data-page]');if(n){show(n.dataset.page);return}
+  const g=e.target.closest('[data-goto]');if(g){show(g.dataset.goto)}
+});
+
+/* ---------------- sensitive data guard ---------------- */
+const PATTERNS=[
+  {label:'Email address',re:/[\w.+-]+@[\w-]+\.[\w.-]+/g,mask:'<EMAIL>'},
+  {label:'Password, key or token',re:/\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|token|private[_-]?key)\b\s*[:=]\s*\S+/gi,mask:'<SECRET>'},
+  {label:'Cloud access key',re:/\b(AKIA|ASIA)[0-9A-Z]{16}\b|-----BEGIN [A-Z ]*KEY-----/g,mask:'<SECRET>'},
+  {label:'Snowflake account URL',re:/\b[\w-]+(\.[\w-]+)*\.snowflakecomputing\.com\b/gi,mask:'<ACCOUNT>'},
+  {label:'Real-looking table name (db.schema.table)',re:/\b[A-Za-z_][\w$]*\.[A-Za-z_][\w$]*\.[A-Za-z_][\w$]*\b/g,mask:'<TABLE>'},
+  {label:'ID or account number',re:/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b\d{9,}\b/gi,mask:'<ID>'}
+];
+const peek=s=>s.length<=4?'••••':s.slice(0,3)+'••••';
+function scan(t){const f=[];for(const p of PATTERNS){const m=String(t).match(p.re);if(m)f.push(p.label+': '+m.length+' found (e.g. '+peek(m[0])+')')}return f}
+const mask=t=>PATTERNS.reduce((a,p)=>a.replace(p.re,p.mask),t);
+let ovCb=null;
+function guard(fields,next){
+  const found=[...new Set(fields.flatMap(el=>scan(el.value)))];
+  if(!found.length) return next();
+  $('#ovlist').innerHTML=found.map(f=>'<li>'+esc(f)+'</li>').join('');
+  ovCb={fields,next};$('#ov').classList.add('show');$('#ovEdit').focus();
+}
+const closeOv=()=>$('#ov').classList.remove('show');
+$('#ovEdit').onclick=()=>{closeOv();ovCb.fields[0].focus()};
+$('#ovGo').onclick=()=>{closeOv();ovCb.next()};
+$('#ovMask').onclick=()=>{ovCb.fields.forEach(el=>{el.value=mask(el.value);el.dispatchEvent(new Event('input'))});closeOv();ovCb.next()};
+
+/* ---------------- AI ---------------- */
+async function ask(prompt){
+  if(!sample) throw {message:'The AI is not available right now. Please refresh the page and try again.'};
+  if(typeof sample.json==='function') return await sample.json(prompt,{modelTier:'default'});
+  const r=await sample(prompt,{modelTier:'default'});
+  const t=r.text.replace(/^[^{]*/,'').replace(/[^}]*$/,'');return JSON.parse(t);
+}
+const errMsg=e=>e&&e.code==='rate_limited'?(e.message||'Too many requests right now. Wait a minute and try again.'):e&&e.code==='not_granted'?'Permission to use Claude was not given. Allow it and try again.':(e&&e.message)||'Something went wrong. Please try again.';
+function showErr(id,e){$(id).innerHTML='<div class="err">'+ICON.warn+'<span>'+esc(errMsg(e))+'</span></div>'}
+/* agent run: shows the steps the agent is working through, advancing on a timer until the answer arrives */
+function loading(el,msg,steps,every=4000){
+  if(!steps){el.innerHTML='<div class="loading"><div class="spin"></div><span>'+esc(msg)+'</span></div>';return}
+  el.innerHTML='<div class="run"><div class="rh"><div class="spin"></div>DataQonix is working</div><ol>'+steps.map((s,i)=>`<li class="${i?'':'on'}"><i></i>${esc(s)}</li>`).join('')+'</ol><small>'+esc(msg)+'</small></div>';
+  const run=el.querySelector('.run');let i=0;
+  const timer=setInterval(()=>{
+    if(!el.contains(run)||i>=steps.length-1){clearInterval(timer);return}
+    const li=run.querySelectorAll('li');li[i].className='ok';li[i].querySelector('i').textContent='✓';i++;li[i].className='on';
+  },every);
+}
+
+/* ---------------- tiny markdown ---------------- */
+function md(src){
+  const inl=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  const L=String(src||'').replace(/\r/g,'').split('\n');let o='',i=0;
+  while(i<L.length){
+    const l=L[i];
+    if(/^\s*```/.test(l)){const lang=l.replace(/^\s*```/,'').trim();const b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;
+      o+=`<div class="code"><div class="codebar"><span>${esc(lang||'code')}</span><button class="mini" data-copycode>Copy</button></div><pre><code>${esc(b.join('\n'))}</code></pre></div>`;continue}
+    if(/^\s*\|/.test(l)){let rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
+      rows=rows.filter(r=>!/^\s*\|[\s:|-]+\|?\s*$/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+      const [h,...b]=rows;if(h)o+=`<div class="scroll"><table class="stack"><thead><tr>${h.map(c=>'<th>'+inl(c)+'</th>').join('')}</tr></thead><tbody>${b.map(r=>'<tr>'+r.map(c=>'<td>'+inl(c)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;continue}
+    if(/^#{1,6}\s/.test(l)){o+='<h4>'+inl(l.replace(/^#+\s*/,''))+'</h4>';i++;continue}
+    if(/^\s*[-*]\s/.test(l)){const b=[];while(i<L.length&&/^\s*[-*]\s/.test(L[i]))b.push(L[i++].replace(/^\s*[-*]\s/,''));o+='<ul>'+b.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ul>';continue}
+    if(/^\s*\d+[.)]\s/.test(l)){const b=[];while(i<L.length&&/^\s*\d+[.)]\s/.test(L[i]))b.push(L[i++].replace(/^\s*\d+[.)]\s/,''));o+='<ol>'+b.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ol>';continue}
+    if(!l.trim()){i++;continue}
+    const b=[];while(i<L.length&&L[i].trim()&&!/^\s*(```|\||#|[-*]\s|\d+[.)]\s)/.test(L[i]))b.push(L[i++]);
+    if(!b.length){b.push(l);i++}
+    o+='<p>'+inl(b.join(' '))+'</p>';
+  }
+  return o;
+}
+
+/* ---------------- copy ---------------- */
+async function copy(text,btn){
+  if(btn.dataset.busy)return;btn.dataset.busy='1';
+  const old=btn.innerHTML;
+  try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}
+  btn.textContent='Copied';setTimeout(()=>{btn.innerHTML=old;delete btn.dataset.busy},1400);
+}
+document.addEventListener('click',e=>{
+  const cc=e.target.closest('[data-copycode]');if(cc)copy(cc.closest('.code').querySelector('pre').textContent,cc);
+});
+
+/* ---------------- result tabs ---------------- */
+const TAB={plan:0,rev:0,q:0,s:0};
+function tabBar(id,labels){return `<div class="otabs" role="tablist">`+labels.map((x,i)=>`<button role="tab" data-tab="${id}:${i}" aria-selected="${i===TAB[id]}">${esc(x)}</button>`).join('')+'</div>'}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tab]');if(!b)return;
+  const [id,i]=b.dataset.tab.split(':');TAB[id]=+i;
+  const box=b.closest('.otabs').parentElement;
+  box.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  box.querySelectorAll('[data-tp]').forEach(a=>a.classList.toggle('hidden',a.dataset.tp!==id+':'+i));
+});
+function secHtml(id,i,label,title,speakKey,copyKey,body){
+  return `<article class="sec${i===TAB[id]?'':' hidden'}" data-tp="${id}:${i}"><div class="sechead"><h3>${esc(title)}</h3><button class="mini spk" data-speak="${speakKey}" aria-pressed="false">${LISTEN}</button><button class="mini" data-copy="${copyKey}">Copy</button></div><div class="secbody">${body}</div></article>`;
+}
+
+/* ================= PLAN ================= */
+const IC={
+  chart:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 15V9M7.5 15V5M12 15v-4M15 15H2"/></svg>',
+  users:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="6" r="2.6"/><path d="M2.5 15c.6-2.6 2.3-4 4.5-4s3.9 1.4 4.5 4M12 3.6a2.6 2.6 0 0 1 0 4.8M13.5 11c1 .6 1.7 1.8 2 4"/></svg>',
+  box:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9 2 15 5v8l-6 3-6-3V5z"/><path d="M3 5l6 3 6-3M9 8v8"/></svg>'
+};
+const SAMPLES=[
+  {i:'chart',t:'Monthly revenue by region',d:'Leadership dashboard KPI',req:'Monthly revenue by region for the leadership dashboard'},
+  {i:'users',t:'Active & churned customers',d:'Daily actives, quarterly churn',req:'Daily active customers, and how many churned this quarter'},
+  {i:'box',t:'Order fulfilment time',d:'By warehouse, flag late shipments',req:'Order fulfilment time by warehouse, and flag late shipments'}
+];
+const S={step:1,qs:[],restated:'',plan:null};
+const SECS=[['manager','What your manager really wants','Manager wants'],['spec','Clear spec','Spec'],['model','Data model','Data model'],['build','Starter code + data quality tests','Code & tests'],['prompt','Ready prompt','Ready prompt']];
+
+function go(n,scroll=true){
+  S.step=n;
+  [1,2,3].forEach(i=>{$('#p'+i).classList.toggle('hidden',i!==n);const s=$('#s'+i);s.classList.toggle('on',i===n);s.classList.toggle('done',i<n)});
+  [1,2].forEach(i=>$('#l'+i).classList.toggle('done',i<n));
+  if(scroll)$('.steps').scrollIntoView({behavior:'smooth',block:'start'});
+  renderCtx();
+}
+$('#samples').innerHTML=SAMPLES.map((s,i)=>'<button class="scard" data-s="'+i+'"><span class="ico">'+IC[s.i]+'</span><strong>'+esc(s.t)+'</strong><small>'+esc(s.d)+'</small></button>').join('');
+$('#samples').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;$('#req').value=SAMPLES[b.dataset.s].req;cnt();save();$('#req').focus()};
+const cnt=()=>$('#cnt').textContent=$('#req').value.length+' / 600';
+function seg(id,cb=()=>save()){
+  const w=$('#seg-'+id),h=$('#'+id);
+  const sync=()=>w.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===h.value)));
+  w.onclick=e=>{const b=e.target.closest('button');if(!b)return;h.value=b.dataset.v;sync();cb()};
+  return sync;
+}
+const syncT=seg('target'),syncA=seg('ai');
+$('#go1').onclick=()=>{
+  const req=$('#req');$('#err1').innerHTML='';
+  if(req.value.trim().length<5){showErr('#err1',{message:'Please type a requirement first, or pick a sample.'});return}
+  guard([req],getQuestions);
+};
+async function getQuestions(){
+  if(busy)return;busy=true;go(2);$('#err2').innerHTML='';
+  loading($('#qwrap'),'Usually 10 to 20 seconds.',['Reading the requirement','Checking grain and metric formula','Looking for refunds, timezones and late data','Writing the questions'],3000);
+  $('#go2').disabled=true;
+  const prompt=`You are DataQonix, a senior analytics engineer. A user gives a vague business requirement from their manager.
+Ask 3 to 5 sharp clarifying questions — only the ones that most change how the pipeline is built.
+Choose from this checklist, only what matters here: grain, metric formula, returns/refunds, cancelled records, date field + timezone, changing dimensions (e.g. customer moved region), late or duplicate data, nulls, currency.
+Rules: very simple English, one question each, under 25 words. Never ask for real company data, real table or column names, credentials or sample rows. Give 2 to 4 short likely answers per question.
+Return ONLY JSON, no prose:
+{"restated":"one plain sentence: what you think they want","questions":[{"topic":"short checklist label","question":"...","why":"why it matters, under 15 words","options":["...","..."]}]}
+
+Requirement: """${$('#req').value.trim()}"""`;
+  try{
+    const r=await ask(prompt);
+    S.restated=String(r.restated||'');S.qs=(r.questions||[]).slice(0,5).map(q=>({topic:String(q.topic||''),question:String(q.question||''),why:String(q.why||''),options:(q.options||[]).slice(0,4).map(String),answer:''}));
+    if(!S.qs.length) throw {message:'No questions came back. Please try again.'};
+    renderQs();save();
+  }catch(e){$('#qwrap').innerHTML='';showErr('#err2',e)}
+  busy=false;$('#go2').disabled=false;
+}
+function renderQs(){
+  $('#qwrap').innerHTML=(S.restated?'<p class="restated">'+ICON.info+'<span><strong>My reading:</strong> '+esc(S.restated)+'</span></p>':'')+S.qs.map((q,i)=>`
+  <div class="q"><span class="tag">${esc(q.topic)}</span><h3><label for="a${i}">${esc(q.question)}</label></h3><p class="why">${esc(q.why)}</p>
+  <div class="chips">${q.options.map((o,j)=>`<button class="chip mini" data-q="${i}" data-o="${j}">${esc(o)}</button>`).join('')}</div>
+  <textarea id="a${i}" data-a="${i}" placeholder="Your answer (or leave empty for a sensible default)">${esc(q.answer)}</textarea></div>`).join('');
+}
+$('#qwrap').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const i=b.dataset.q,ta=$('#a'+i);ta.value=S.qs[i].options[b.dataset.o];S.qs[i].answer=ta.value;save()};
+$('#qwrap').oninput=e=>{const i=e.target.dataset.a;if(i!=null){S.qs[i].answer=e.target.value;save()}};
+$('#back2').onclick=()=>go(1);
+$('#go2').onclick=()=>{
+  if(!S.qs.length){getQuestions();return}
+  const tas=$$('[data-a]');
+  guard(tas,()=>{tas.forEach(t=>S.qs[t.dataset.a].answer=t.value);getPlan()});
+};
+async function getPlan(){
+  if(busy)return;busy=true;go(3);$('#err3').innerHTML='';
+  loading($('#plan'),'This takes about 30 seconds.',['Summarising what the manager wants','Writing the spec and assumptions','Designing the data model','Writing starter code and tests','Preparing the ready prompt'],6500);
+  const dbt=$('#target').value==='dbt',ai=$('#ai').value;
+  const qa=S.qs.map((q,i)=>`Q${i+1} (${q.topic}): ${q.question}\nA: ${q.answer.trim()||'(no answer — choose a sensible default and list it under Assumptions)'}`).join('\n');
+  const prompt=`You are DataQonix, a senior analytics engineer. Turn this requirement into a build-ready plan BEFORE any real code is written.
+Rules: very simple English, short bullets, no long paragraphs. Use generic, masked names only (e.g. raw.orders, stg_orders, fct_orders, dim_customer, dim_region, dim_date). Never invent real company names. Explain every assumption.
+Starter code target: ${dbt?'a dbt model (Jinja ref/source, config block) plus a schema.yml with tests':'Snowflake SQL (CREATE OR REPLACE VIEW or TABLE)'}.
+Keep Snowflake compute low: filter early, select only needed columns, never SELECT * or alias.*, incremental where it fits.
+Return ONLY JSON with exactly these keys. Each value is a Markdown string (use "- " bullets, **bold**, "### " headings, pipe tables, and \`\`\` fenced code):
+"manager": 3-5 bullets: what the manager really wants, the decision it supports, what "done" looks like.
+"spec": ### Metrics (pipe table: Metric | Formula | Notes), ### Filters, ### Business rules, ### Edge cases, ### Assumptions.
+"model": one line stating the grain, then a pipe table: Table | Type | Grain | Keys | Main columns; then 2-3 bullets on joins and how changing dimensions are handled.
+"build": a fenced ${dbt?'sql block with the dbt model, then a fenced yaml block for schema.yml':'sql block with the starter model'}, with short comments; then ### Data quality tests listing 3-5 tests, each with name, what it checks, and a small fenced ${dbt?'yaml or sql':'sql'} check.
+"prompt": PLAIN TEXT, no markdown or fences: a ready prompt the user pastes into ${ai} inside their company. It restates the spec briefly, uses placeholders like <your_orders_table>, asks the AI to map placeholders to real tables, build the model and tests, and keep compute low.
+
+Requirement: """${$('#req').value.trim()}"""
+Clarifying Q&A:
+${qa}`;
+  try{
+    const r=await ask(prompt);
+    S.plan={};SECS.forEach(([k])=>S.plan[k]=String(r[k]||''));
+    renderPlan();save();
+    addHist('plan',$('#req').value.trim(),{req:$('#req').value,target:$('#target').value,ai:$('#ai').value,qs:S.qs,restated:S.restated,plan:S.plan});
+  }catch(e){$('#plan').innerHTML='';showErr('#err3',e);$('#err3').insertAdjacentHTML('beforeend','<button class="pri" id="retry">Try again</button>');$('#retry').onclick=getPlan}
+  busy=false;renderCtx();
+}
+function renderPlan(){
+  if(!S.plan){$('#plan').innerHTML='';return}
+  const ai=$('#ai').value.split(' (')[0];
+  const labels=SECS.map(s=>s[0]==='prompt'?ai+' prompt':s[2]);
+  $('#plan').innerHTML=tabBar('plan',labels)+SECS.map(([k,t],i)=>secHtml('plan',i,'',k==='prompt'?'Ready prompt for '+ai:t,'p:'+k,'p:'+k,k==='prompt'?'<div class="promptbox">'+esc(S.plan[k])+'</div>':md(S.plan[k]))).join('');
+}
+$('#back3').onclick=()=>{renderQs();go(2)};
+$('#restart').onclick=()=>{S.qs=[];S.plan=null;S.restated='';$('#req').value='';cnt();save();go(1);$('#req').focus()};
+$('#copyAll').onclick=e=>S.plan&&copy(SECS.map(([k,t])=>`## ${t}\n\n${S.plan[k]}`).join('\n\n'),e.currentTarget);
+function save(){store.set('dqx1',{req:$('#req').value,target:$('#target').value,ai:$('#ai').value,qs:S.qs,restated:S.restated,plan:S.plan,step:S.step})}
+$('#req').oninput=()=>{cnt();save()};
+
+/* ================= REVIEW ================= */
+const RSECS=[['problems','Problems found','Problems'],['optimized','Optimized SQL','Optimized SQL'],['credits','Credit-saving tips','Credit tips'],['diff','Before vs after','Before vs after'],['prompt','Ready prompt for CoCo','CoCo prompt']];
+const R={out:null};
+const BAD_SQL=['SELECT *','FROM orders o','JOIN customers c ON o.customer_id = c.customer_id','JOIN order_items i ON i.order_id = o.order_id',"WHERE YEAR(o.order_date) = 2026","  AND UPPER(c.region) = 'SOUTH'",'ORDER BY o.order_date;'].join('\n');
+const scnt=()=>$('#scnt').textContent=$('#sql').value.length+' / 6000';
+function saveR(){store.set('dqx2',{sql:$('#sql').value,wh:$('#wh').value,tsize:$('#tsize').value,freq:$('#freq').value,out:R.out})}
+$('#rSample').onclick=()=>{$('#sql').value=BAD_SQL;scnt();saveR();$('#sql').focus()};
+$('#sql').oninput=()=>{scnt();saveR()};
+['wh','tsize','freq'].forEach(id=>$('#'+id).onchange=saveR);
+$('#rGo').onclick=()=>{
+  $('#errR').innerHTML='';
+  if($('#sql').value.trim().length<15){showErr('#errR',{message:'Please paste a SQL query first, or try the sample.'});return}
+  guard([$('#sql')],review);
+};
+async function review(){
+  if(busy)return;busy=true;$('#errR').innerHTML='';$('#rGo').disabled=true;
+  $('#rout').scrollIntoView({behavior:'smooth',block:'start'});
+  loading($('#rout'),'About 20 to 30 seconds.',['Parsing the query','Checking correctness and join fan-out','Checking partition pruning and scans','Writing a cheaper rewrite','Estimating credit savings'],5000);
+  const prompt=`You are DataQonix, a senior Snowflake data engineer who reviews SQL for correctness and cost.
+Review the query below. Context: warehouse size: ${$('#wh').value}; biggest table: ${$('#tsize').value}; runs: ${$('#freq').value}.
+Find real problems only, for example: correctness bugs, SELECT *, functions on filter columns that block partition pruning, join fan-out and duplicate rows, missing filters, unnecessary ORDER BY or DISTINCT, repeated scans of the same table, full refresh that could be incremental, a warehouse that is too big or too small. Do not invent problems. If the query is already good, say so.
+Rules: very simple English, short bullets. Keep table and column names exactly as given. Never ask for real data. In the rewrite never use * or alias.* : list explicit columns, and if you do not know them use clear placeholders like i.<needed_column>. The rewrite must return the same intended result unless it fixes a bug, and then say so clearly.
+Return ONLY JSON with these keys:
+"score": integer 0-100, the cost and quality health of the ORIGINAL query.
+"summary": one plain sentence.
+"problems": a Markdown pipe table: Severity (High/Medium/Low) | Problem | Why it costs or breaks | Fix. Most important first.
+"optimized": one fenced sql code block with the rewritten query and short comments on changed lines.
+"credits": Markdown bullets, each short: warehouse size advice; clustering or search optimization only if it fits the table size; incremental load, materialized view or dynamic table if it runs often; result cache; auto-suspend.
+"diff": a Markdown pipe table: Before | After | Why it helps.
+"prompt": PLAIN TEXT, no markdown: a ready prompt for CoCo (Snowflake Cortex Code) to apply and validate these changes inside the company account: map the generic names to real tables, compare row counts and results between the old and new query, check partitions scanned in the query profile, and keep compute low while testing.
+
+Query:
+"""${$('#sql').value.trim()}"""`;
+  try{
+    const r=await ask(prompt);
+    R.out={score:Math.max(0,Math.min(100,parseInt(r.score,10)||0)),summary:String(r.summary||'')};
+    RSECS.forEach(([k])=>R.out[k]=String(r[k]||''));
+    renderReview();saveR();
+    addHist('review',$('#sql').value.trim().replace(/\s+/g,' ').slice(0,90),{sql:$('#sql').value,wh:$('#wh').value,tsize:$('#tsize').value,freq:$('#freq').value,out:R.out});
+  }catch(e){$('#rout').innerHTML='';showErr('#errR',e)}
+  busy=false;$('#rGo').disabled=!sample;renderCtx();
+}
+function renderReview(){
+  const o=R.out;if(!o){$('#rout').innerHTML='';return}
+  const cls=o.score>=75?'hi':o.score>=50?'mid':'lo';
+  $('#rout').innerHTML=`<div class="reshead"><h2>Review result</h2><button class="mini" id="rCopyAll">Copy all</button></div>
+  <div class="score"><span class="ring ${cls}" style="--p:${o.score}"><span>${o.score}</span></span><div><strong>Cost &amp; quality health</strong><p>${esc(o.summary)}</p>
+  <div class="btns"><button class="mini spk" data-speak="r:summary" aria-pressed="false">${LISTEN}</button><button class="mini" data-ask="Explain this SQL review in simple words. What should I fix first?">Ask about this review</button></div></div></div>`
+  +tabBar('rev',RSECS.map(s=>s[2]))+RSECS.map(([k,t],i)=>secHtml('rev',i,'',t,'r:'+k,'r:'+k,k==='prompt'?'<div class="promptbox">'+esc(o[k])+'</div>':md(o[k]))).join('');
+  $('#rCopyAll').onclick=e=>copy(RSECS.map(([k,t])=>`## ${t}\n\n${o[k]}`).join('\n\n'),e.currentTarget);
+}
+
+/* section copy */
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-copy]');if(!c)return;
+  const [src,k]=c.dataset.copy.split(':');
+  const text=src==='p'?S.plan?.[k]:src==='r'?R.out?.[k]:GT[src]?.data?.[k];if(text)copy(text,c);
+});
+
+/* ================= V3 + V4: shared tool engine ================= */
+const GT={
+  q:{name:'Data quality',page:'quality',key:'dqx3',btn:'#qGo',out:'#qOut',err:'#errQ',resTitle:'Data quality checks',
+    fields:['qTable','qType','qGrain','qCols','qLoad','qFresh','qOutv','qAi'],segs:['qOutv','qAi'],guard:['qTable','qGrain','qCols'],
+    count:['qCols','qcnt',2000],
+    askq:'Explain these data quality checks simply. Which one should I add first?',
+    need:()=>$('#qCols').value.trim().length<10?'Please list a few columns first, or pick a sample.':null,
+    title:()=>($('#qTable').value.trim()||'Untitled table')+' · '+$('#qType').value,
+    wait:'About 20 to 30 seconds.',every:4500,
+    steps:['Reading the table and its grain','Spotting risky columns','Writing the tests','Planning freshness and volume monitoring','Writing the runbook and ready prompt'],
+    secs:[['risks','Risky columns','Column risks'],['tests','Tests to add','Tests'],['monitoring','Freshness, volume and drift','Monitoring'],['runbook','When a check fails','Runbook'],['prompt','Ready prompt','Ready prompt']],
+    extra:(r,o)=>{o.tests_n=Math.max(0,parseInt(r.test_count,10)||0);o.risky_n=Math.max(0,parseInt(r.risky_count,10)||0)},
+    kpis:o=>[[String(o.tests_n),'checks to add'],[String(o.risky_n),'risky columns'],[$('#qOutv').value.split(' (')[0],'format']],
+    prompt:()=>`You are DataQonix, a senior data engineer who designs data quality checks.
+Table (generic name): ${$('#qTable').value.trim()||'(not given)'}
+Type: ${$('#qType').value}. Grain: ${$('#qGrain').value.trim()||'(not given, infer it and say so)'}. Load: ${$('#qLoad').value}. Must be fresh: ${$('#qFresh').value}.
+Columns:
+"""${$('#qCols').value.trim()}"""
+Write the checks as: ${$('#qOutv').value}. ${$('#qOutv').value.startsWith('dbt')?'Use schema.yml generic tests (not_null, unique, accepted_values, relationships), dbt_utils only where it really helps, source freshness, and singular SQL tests for business rules.':$('#qOutv').value.includes('DMF')?'Use Snowflake system DMFs (SNOWFLAKE.CORE.NULL_COUNT, DUPLICATE_COUNT, UNIQUE_COUNT, ROW_COUNT, FRESHNESS) and small custom DMFs for business rules, with ALTER TABLE ... SET DATA_METRIC_SCHEDULE and ADD DATA METRIC FUNCTION.':'Write each check as a query that returns failing rows (0 rows = pass).'}
+Rules: very simple English, short bullets. Keep the given names exactly, generic only. Only real, useful checks: keys, amounts, dates, status codes, SCD validity windows, duplicates from late or replayed data. Mark each check warn or error. Keep compute low: check only the latest load window on big tables, use a small warehouse, avoid full scans.
+Return ONLY JSON with these keys:
+"summary": one plain sentence about the biggest risk.
+"test_count": integer, number of checks you wrote.
+"risky_count": integer, number of risky columns.
+"risks": a Markdown pipe table: Column | Risk | Check | Severity. Most risky first.
+"tests": one fenced code block (${$('#qOutv').value.startsWith('dbt')?'yaml, then a fenced sql block for singular tests':'sql'}) with all checks and short comments.
+"monitoring": Markdown: ### Freshness (SLA and check), ### Volume (compare row count to the 7-day average, say the threshold), ### Drift and schema changes; small fenced sql where it helps.
+"runbook": Markdown: ### If an error check fails (numbered triage steps, when to stop downstream models), ### If a warn check fails, ### Who to tell (generic roles only).
+"prompt": PLAIN TEXT, no markdown: a ready prompt for ${$('#qAi').value} inside the company: map the generic table and columns to real ones, add these checks, run them once on a recent window, report failures, and keep compute low.`},
+  s:{name:'Ship to Snowflake',page:'ship',key:'dqx4',btn:'#sGo',out:'#sOut',err:'#errS',resTitle:'Deploy pack',
+    fields:['sWhat','sSched','sVol','sBudget','sMethod','sEnv'],segs:['sMethod','sEnv'],guard:['sWhat'],
+    count:['sWhat','swcnt',600],
+    askq:'Explain this deploy pack simply. What should I do first on release day?',
+    need:()=>$('#sWhat').value.trim().length<10?'Please describe what you are shipping, use your current plan, or pick a sample.':null,
+    title:()=>$('#sWhat').value.trim().replace(/\s+/g,' ').slice(0,90),
+    wait:'About 30 seconds.',every:6000,
+    steps:['Comparing task, dynamic table and dbt job','Sizing the warehouse and budget guard','Writing the Snowflake objects','Planning alerts and cost checks','Writing the release checklist and rollback'],
+    secs:[['approach','Recommended way to run it','Approach'],['objects','Snowflake objects','Objects SQL'],['monitoring','Alerts and cost checks','Monitoring'],['release','Release checklist and rollback','Release'],['prompt','Ready prompt for CoCo','CoCo prompt']],
+    extra:(r,o)=>{o.method=String(r.approach_name||'');o.credits=String(r.credits||'')},
+    kpis:o=>[[o.method||'See approach','recommended run method',1],[o.credits||'Not sure','credits per day (rough estimate)',1],[$('#sSched').value,'schedule',1]],
+    prompt:()=>`You are DataQonix, a senior Snowflake platform engineer. Help ship this pipeline to production safely and cheaply.
+What is being shipped: """${$('#sWhat').value.trim()}"""
+Runs: ${$('#sSched').value}. New data per run: ${$('#sVol').value}. Credit budget per day: ${$('#sBudget').value}. Preferred method: ${$('#sMethod').value}. Environments: ${$('#sEnv').value}.
+Rules: very simple English, short bullets. Generic names and placeholders only, like <your_db>, <your_schema>, <your_warehouse>, <your_role>; never real account names. Prefer the smallest warehouse that works, AUTO_SUSPEND = 60, incremental processing, and a resource monitor. Be honest: credit numbers are rough estimates, say what they depend on.
+Return ONLY JSON with these keys:
+"summary": one plain sentence: what to use and why.
+"approach_name": short label, e.g. "Dynamic table, 1 hour target lag".
+"credits": short rough estimate per day, e.g. "about 1 to 2".
+"approach": Markdown: 3 bullets on why, then a pipe table: Option | Good for | Cost | Verdict, comparing Snowflake task + stored procedure, dynamic table and dbt job.
+"objects": one fenced sql block that creates: a right-sized warehouse, a resource monitor with a quota from the budget and NOTIFY / SUSPEND triggers, a role with least-privilege grants, and the chosen task, dynamic table or (for dbt) the warehouse and grants the job needs, with short comments.
+"monitoring": Markdown bullets plus fenced sql: failed run check (TASK_HISTORY or DYNAMIC_TABLE_REFRESH_HISTORY), a Snowflake ALERT using a placeholder notification integration, and a daily cost check from WAREHOUSE_METERING_HISTORY.
+"release": Markdown: ### Before release (checklist with "- [ ]" items), ### Release steps (numbered, following the environments), ### Rollback (numbered).
+"prompt": PLAIN TEXT, no markdown: a ready prompt for CoCo (Snowflake Cortex Code) inside the company to create these objects in dev first, map placeholders to real names, run once, check results and cost, then promote.`}
+};
+const gSnap=id=>{const T=GT[id];return{f:Object.fromEntries(T.fields.map(i=>[i,$('#'+i).value])),data:T.data||null}};
+const gSave=id=>store.set(GT[id].key,gSnap(id));
+function gCount(id){const [f,c,m]=GT[id].count;$('#'+c).textContent=$('#'+f).value.length+' / '+m}
+function gLoad(id,d){const T=GT[id];if(d.f)T.fields.forEach(i=>{if(d.f[i]!=null)$('#'+i).value=d.f[i]});T.data=d.data||null;T.syncs.forEach(f=>f());gCount(id);gRender(id)}
+function gRender(id){
+  const T=GT[id],o=T.data,el=$(T.out);if(!o){el.innerHTML='';return}
+  el.innerHTML=`<div class="reshead"><h2>${esc(T.resTitle)}</h2><div class="rbtn"><button class="mini" data-gall="${id}">Copy all</button><button class="mini" data-ask="${esc(T.askq)}">Ask about this</button></div></div>
+  <div class="kpis">${T.kpis(o).map(([v,l,sm])=>`<div class="kpi"><b${sm?' class="sm"':''}>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
+  <div class="sumrow"><p>${esc(o.summary)}</p><button class="mini spk" data-speak="${id}:summary" aria-pressed="false">${LISTEN}</button></div>`
+  +tabBar(id,T.secs.map(s=>s[2]))+T.secs.map(([k,t],i)=>secHtml(id,i,'',t,id+':'+k,id+':'+k,k==='prompt'?'<div class="promptbox">'+esc(o[k])+'</div>':md(o[k]))).join('');
+  markSpeak();
+}
+async function gRun(id){
+  const T=GT[id];if(busy)return;busy=true;$(T.err).innerHTML='';$(T.btn).disabled=true;
+  loading($(T.out),T.wait,T.steps,T.every);$(T.out).scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const r=await ask(T.prompt());
+    const o={summary:String(r.summary||'')};T.extra(r,o);T.secs.forEach(([k])=>o[k]=String(r[k]||''));
+    T.data=o;TAB[id]=0;gRender(id);gSave(id);addHist(id,T.title(),gSnap(id));
+  }catch(e){$(T.out).innerHTML='';showErr(T.err,e)}
+  busy=false;$(T.btn).disabled=!sample;renderCtx();
+}
+for(const id of ['q','s']){
+  const T=GT[id];
+  T.syncs=T.segs.map(sid=>seg(sid,()=>gSave(id)));T.syncs.forEach(f=>f());
+  T.fields.forEach(i=>{const el=$('#'+i);el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{gSave(id);gCount(id)})});
+  $(T.btn).onclick=()=>{$(T.err).innerHTML='';const m=T.need();if(m){showErr(T.err,{message:m});return}guard(T.guard.map(i=>$('#'+i)),()=>gRun(id))};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gall]');if(!b)return;const T=GT[b.dataset.gall];if(T.data)copy(`# ${T.resTitle}\n\n${T.data.summary}\n\n`+T.secs.map(([k,t])=>`## ${t}\n\n${T.data[k]}`).join('\n\n'),b)});
+const QS=[
+  {i:'chart',t:'Orders fact',d:'Hourly merge, money and status',f:{qTable:'fct_orders',qType:'Fact',qGrain:'one row per order',qLoad:'Incremental (merge / upsert)',qFresh:'Hourly',qCols:'order_id NUMBER  -- primary key\ncustomer_id NUMBER  -- links to dim_customer\norder_date DATE\norder_status VARCHAR  -- placed, shipped, cancelled, returned\namount NUMBER(12,2)\ncurrency VARCHAR(3)\nupdated_at TIMESTAMP_NTZ'}},
+  {i:'users',t:'Customer dimension',d:'SCD type 2 history',f:{qTable:'dim_customer',qType:'Dimension (SCD type 2)',qGrain:'one row per customer per version',qLoad:'Incremental (merge / upsert)',qFresh:'Daily',qCols:'customer_sk NUMBER  -- surrogate key\ncustomer_id NUMBER  -- business key\nregion VARCHAR\nsegment VARCHAR  -- retail, smb, enterprise\nemail_hash VARCHAR\nvalid_from TIMESTAMP_NTZ\nvalid_to TIMESTAMP_NTZ\nis_current BOOLEAN'}},
+  {i:'box',t:'App events staging',d:'Near real-time, JSON payload',f:{qTable:'stg_events',qType:'Staging',qGrain:'one row per app event',qLoad:'Incremental (append)',qFresh:'Every few minutes',qCols:'event_id VARCHAR  -- unique per event\nuser_id VARCHAR\nevent_type VARCHAR  -- view, click, purchase\nevent_ts TIMESTAMP_TZ\ndevice VARCHAR\npayload VARIANT\n_loaded_at TIMESTAMP_NTZ'}}
+];
+const SS=[
+  {i:'chart',t:'Hourly revenue table',d:'Merge for a leadership dashboard',f:{sWhat:'fct_orders merged every hour from raw.orders, feeds the leadership revenue dashboard',sSched:'Hourly',sVol:'1M to 100M rows',sBudget:'1 to 5 credits'}},
+  {i:'users',t:'Daily churn model',d:'dbt models for the CRM team',f:{sWhat:'dbt models stg_customers to fct_customer_churn, built daily, used by the CRM team for outreach lists',sSched:'Daily',sVol:'Under 1M rows',sBudget:'Under 1 credit'}},
+  {i:'box',t:'Near real-time events',d:'App events every few minutes',f:{sWhat:'stg_events loaded from a stream every few minutes, aggregated into fct_daily_active_users',sSched:'Every 5 to 15 minutes',sVol:'Over 100M rows',sBudget:'5 to 20 credits'}}
+];
+function samplesInto(el,list,id){
+  $(el).innerHTML=list.map((s,i)=>'<button class="scard" data-gs="'+i+'"><span class="ico">'+IC[s.i]+'</span><strong>'+esc(s.t)+'</strong><small>'+esc(s.d)+'</small></button>').join('');
+  $(el).onclick=e=>{const b=e.target.closest('[data-gs]');if(!b)return;const f=list[b.dataset.gs].f;for(const k in f)$('#'+k).value=f[k];GT[id].syncs.forEach(x=>x());gCount(id);gSave(id)};
+}
+samplesInto('#qSamples',QS,'q');samplesInto('#sSamples',SS,'s');
+$('#sFromPlan').onclick=()=>{
+  $('#errS').innerHTML='';
+  const req=$('#req').value.trim();
+  if(!S.plan||!req){showErr('#errS',{message:'No plan yet. Make one in Plan a requirement first, then come back.'});return}
+  const grain=(S.plan.model||'').split('\n').map(l=>l.replace(/[#*`|]/g,'').trim()).find(l=>l)||'';
+  $('#sWhat').value=('Pipeline for: '+req+(grain?'. '+grain:'')+'. Target: '+($('#target').value==='dbt'?'dbt model':'Snowflake SQL')+'.').slice(0,600);
+  gCount('s');gSave('s');$('#sWhat').focus();
+};
+
+/* ================= HISTORY ================= */
+const HTAG={plan:'Plan',review:'SQL review',q:'Data quality',s:'Deploy pack'};
+const getHist=()=>(store.get('dqxHist')||[]).filter(h=>h&&HTAG[h.tool]);
+function addHist(tool,title,snap){const h=getHist();h.unshift({id:Date.now()+''+Math.random().toString(36).slice(2,6),tool,title:String(title||'Untitled'),at:Date.now(),snap});store.set('dqxHist',h.slice(0,20))}
+function renderHist(){
+  const h=getHist(),el=$('#hist');
+  if(!h.length){el.innerHTML='<div class="empty"><b>No results yet</b>Every plan, review, quality check and deploy pack you make is saved here.<div class="rbtn"><button class="pri" data-goto="plan">Plan a requirement</button><button data-goto="quality">Data quality</button></div></div>';return}
+  const when=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  el.innerHTML='<div class="lbrow" style="margin-bottom:12px"><span class="lb">'+h.length+' saved '+(h.length===1?'result':'results')+'</span><button class="mini" id="hClear">Clear all</button></div><div class="hlist">'+h.map(x=>`<div class="hrow"><span class="htag">${esc(HTAG[x.tool])}</span><div><strong>${esc(x.title)}</strong><small>${esc(when(x.at))}</small></div><div class="rbtn"><button class="mini" data-hopen="${esc(x.id)}">Open</button><button class="mini" data-hdel="${esc(x.id)}">Delete</button></div></div>`).join('')+'</div>';
+  $('#hClear').onclick=()=>{store.set('dqxHist',[]);renderHist()};
+}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-hdel]');if(d){store.set('dqxHist',getHist().filter(x=>x.id!==d.dataset.hdel));renderHist();return}
+  const o=e.target.closest('[data-hopen]');if(!o)return;
+  const x=getHist().find(h=>h.id===o.dataset.hopen);if(!x)return;const v=x.snap||{};
+  if(x.tool==='plan'){$('#req').value=v.req||'';$('#target').value=v.target||'snowflake';$('#ai').value=v.ai||'CoCo (Snowflake Cortex Code)';S.qs=v.qs||[];S.restated=v.restated||'';S.plan=v.plan||null;syncT();syncA();cnt();save();TAB.plan=0;renderPlan();show('plan');go(S.plan?3:1,false)}
+  else if(x.tool==='review'){$('#sql').value=v.sql||'';['wh','tsize','freq'].forEach(i=>{if(v[i])$('#'+i).value=v[i]});R.out=v.out||null;scnt();saveR();TAB.rev=0;renderReview();show('review')}
+  else{TAB[x.tool]=0;gLoad(x.tool,v);gSave(x.tool);show(GT[x.tool].page)}
+});
+
+/* ================= VOICE ================= */
+let speakingKey=null,speakTok=0;
+document.body.classList.add('notts');
+function plainText(src){
+  const out=[];let hdr=null,inCode=false;
+  for(const raw of String(src||'').replace(/\r/g,'').split('\n')){
+    const l=raw.trim();
+    if(/^```/.test(l)){if(!inCode)out.push('The code is shown on screen.');inCode=!inCode;continue}
+    if(inCode)continue;
+    if(/^\|/.test(l)){
+      if(/^\|[\s:|-]+\|?$/.test(l))continue;
+      const cells=l.replace(/^\||\|$/g,'').split('|').map(c=>c.trim().replace(/\*\*|`/g,''));
+      if(!hdr){hdr=cells;continue}
+      out.push(cells.map((c,i)=>(hdr[i]?hdr[i]+': ':'')+c).join('. ')+'.');continue;
+    }
+    hdr=null;if(!l)continue;
+    out.push(l.replace(/^#+\s*/,'').replace(/^[-*]\s+/,'').replace(/^\d+[.)]\s+/,'').replace(/\*\*|`/g,''));
+  }
+  return out.join('\n');
+}
+function chunks(text){
+  const res=[];let cur='';
+  for(let line of String(text).split('\n')){
+    while(line.length>1800){res.push(line.slice(0,1800));line=line.slice(1800)}
+    if((cur+' '+line).length>1800){if(cur)res.push(cur);cur=line}else cur=cur?cur+'\n'+line:line;
+  }
+  if(cur)res.push(cur);
+  return res.map(t=>({text:t}));
+}
+function markSpeak(){$$('[data-speak]').forEach(b=>{const on=b.dataset.speak===speakingKey;b.innerHTML=on?STOP:LISTEN;b.setAttribute('aria-pressed',String(on))})}
+async function speakIt(key,text){
+  if(!tts||!text)return;
+  if(speakingKey===key){try{tts.stop()}catch(e){}return}
+  const my=++speakTok;speakingKey=key;markSpeak();
+  try{await tts.speak(chunks(text))}catch(e){if(e&&e.code==='not_granted'){tts=null;document.body.classList.add('notts')}}
+  if(my===speakTok){speakingKey=null;markSpeak()}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-speak]');if(!b)return;
+  const [src,k]=b.dataset.speak.split(':');let text='';
+  if(src==='p'&&S.plan)text=k==='prompt'?S.plan[k]:plainText(S.plan[k]);
+  else if(src==='r'&&R.out)text=k==='summary'?`Health score ${R.out.score} out of 100. ${R.out.summary}`:k==='prompt'?R.out[k]:plainText(R.out[k]);
+  else if(src==='c'){const m=C.msgs[+k];if(m)text=plainText(m.content)}
+  else if(GT[src]&&GT[src].data){const o=GT[src].data;text=k==='summary'?o.summary:k==='prompt'?o[k]:plainText(o[k])}
+  speakIt(b.dataset.speak,text);
+});
+
+/* ================= ASSISTANT ================= */
+const C={msgs:[],chats:[],cur:null};
+const cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n)+' …(cut)':s};
+function contextText(){
+  const parts=[`The user is on the "${NAMES[page]}" page.`];
+  const req=$('#req').value.trim();
+  if(req)parts.push('PLAN TOOL — requirement: '+req);
+  if(S.qs.length)parts.push('Clarifying Q&A:\n'+S.qs.map((q,i)=>`Q${i+1}: ${q.question}\nA: ${q.answer||'(not answered)'}`).join('\n'));
+  if(S.plan)parts.push('Plan result:\n'+SECS.map(([k,t])=>`## ${t}\n${cut(S.plan[k],1800)}`).join('\n'));
+  const sql=$('#sql').value.trim();
+  if(sql)parts.push('REVIEW TOOL — SQL query:\n'+cut(sql,2500)+`\nContext: warehouse ${$('#wh').value}; biggest table ${$('#tsize').value}; runs ${$('#freq').value}.`);
+  if(R.out)parts.push(`Review result: score ${R.out.score}/100. ${R.out.summary}\n`+RSECS.map(([k,t])=>`## ${t}\n${cut(R.out[k],1500)}`).join('\n'));
+  for(const id of ['q','s']){const T=GT[id];if(T.data)parts.push(`${T.name.toUpperCase()} TOOL — input: ${cut(T.title(),300)}\nResult: ${T.data.summary}\n`+T.secs.map(([k,t])=>`## ${t}\n${cut(T.data[k],1200)}`).join('\n'))}
+  return parts.join('\n\n');
+}
+function renderCtx(){
+  const has=[];if($('#req').value.trim())has.push('requirement');if(S.plan)has.push('plan');if($('#sql').value.trim())has.push('SQL query');if(R.out)has.push('review result');if(GT.q.data)has.push('data quality checks');if(GT.s.data)has.push('deploy pack');
+  $('#ctx').textContent=has.length?'Context: your '+has.join(', ')+'.':'Nothing on screen yet. Ask a general data engineering question, or run a tool first.';
+}
+function chipsFor(){
+  if(page==='review'&&R.out)return['What should I fix first?','Explain problem 1 simply','How do I test this cheaply in Snowflake?','Do I need a bigger warehouse?'];
+  if(page==='review')return['What makes a Snowflake query expensive?','What is partition pruning?'];
+  if(page==='plan'&&S.plan)return['Explain this plan simply','Why this grain?','What should I build first?','What could go wrong?'];
+  if(page==='plan')return['How do I write a clear requirement?','What is grain?'];
+  if(page==='quality'&&GT.q.data)return['Which check matters most?','Warn or error: how do I choose?','How do I keep these checks cheap?'];
+  if(page==='quality')return['What tests does every fact table need?','What is a data metric function?'];
+  if(page==='ship'&&GT.s.data)return['Explain this deploy pack simply','Why this run method?','What if a run fails at night?'];
+  if(page==='ship')return['Task or dynamic table: which is cheaper?','What is a resource monitor?'];
+  return['What can DataQonix do?','How do I use this at work safely?','What is a semantic model?'];
+}
+function renderChips(){$('#dchips').innerHTML=chipsFor().map(q=>`<button type="button" data-chip>${esc(q)}</button>`).join('')}
+function renderMsgs(streamIdx=-1){
+  if(!C.msgs.length){$('#msgs').innerHTML='<div class="welcome">Hi, I am DataQonix. Ask me about your plan, SQL review, data quality checks or deploy pack. I answer from what is on your screen.</div>';return}
+  $('#msgs').innerHTML=C.msgs.map((m,i)=>m.role==='user'?`<div class="msg u">${esc(m.content)}</div>`:`<div class="msg a">${m.content?md(m.content):'<div class="loading" style="padding:4px 0"><div class="spin"></div><span>Thinking…</span></div>'}${i!==streamIdx&&m.content?`<div class="mfoot"><button class="mini spk" data-speak="c:${i}" aria-pressed="false">${LISTEN}</button><button class="mini" data-ccopy="${i}">Copy</button></div>`:''}</div>`).join('');
+  $('#msgs').scrollTop=$('#msgs').scrollHeight;markSpeak();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ccopy]');if(b)copy(C.msgs[+b.dataset.ccopy].content,b)});
+function openDrawer(q){
+  $('#drawer').classList.add('open');$('#fab').setAttribute('aria-expanded','true');
+  if(window.matchMedia('(max-width:700px)').matches)$('#scrim').classList.add('show');
+  renderCtx();renderChips();renderMsgs();
+  if(q){$('#dq').value=q;sendQ()}else setTimeout(()=>$('#dq').focus(),50);
+}
+function closeDrawer(){$('#drawer').classList.remove('open');$('#scrim').classList.remove('show');$('#fab').setAttribute('aria-expanded','false')}
+$('#fab').onclick=()=>$('#drawer').classList.contains('open')?closeDrawer():openDrawer();
+$('#sideAsk').onclick=()=>$('#drawer').classList.contains('open')?closeDrawer():openDrawer();
+$('#dclose').onclick=closeDrawer;$('#scrim').onclick=closeDrawer;
+/* multiple chats: each chat keeps its own messages, saved in this browser */
+const chatId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function saveChats(){store.set('dqxChats',{cur:C.cur,chats:C.chats.slice(0,20).map(c=>({id:c.id,title:c.title,at:c.at,msgs:c.msgs.filter(m=>m&&m.content).slice(-30)}))})}
+function curChat(){return C.chats.find(c=>c.id===C.cur)}
+function useChat(id){const c=C.chats.find(x=>x.id===id);if(!c)return;C.cur=id;C.msgs=c.msgs;$('#ctitle').textContent=c.title||'New chat';renderMsgs();renderChatList()}
+function newChat(){
+  if(C.busy)return;
+  const c=curChat();if(c&&!c.msgs.length){useChat(c.id);$('#dq').focus();return}
+  const n={id:chatId(),title:'',at:Date.now(),msgs:[]};C.chats.unshift(n);C.chats=C.chats.slice(0,20);useChat(n.id);saveChats();$('#dq').focus();
+}
+function renderChatList(){
+  const when=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const list=C.chats.filter(c=>c.msgs.length||c.id===C.cur);
+  $('#clist').innerHTML='<p>Your chats ('+list.length+')</p>'+list.map(c=>`<div class="citem${c.id===C.cur?' on':''}"><button class="co" data-cid="${esc(c.id)}"><strong>${esc(c.title||'New chat')}</strong><small>${esc(when(c.at))} · ${c.msgs.length?Math.ceil(c.msgs.length/2)+(c.msgs.length>2?' questions':' question'):'No questions yet'}</small></button><button class="cdel" data-cdel="${esc(c.id)}" aria-label="Delete chat" title="Delete chat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg></button></div>`).join('');
+}
+$('#dnew').onclick=newChat;
+$('#dlist').onclick=()=>{const open=$('#clist').classList.toggle('hidden')===false;$('#dlist').setAttribute('aria-expanded',String(open));if(open)renderChatList()};
+$('#clist').onclick=e=>{
+  if(C.busy)return;
+  const d=e.target.closest('[data-cdel]');
+  if(d){C.chats=C.chats.filter(c=>c.id!==d.dataset.cdel);if(!C.chats.length)C.chats=[{id:chatId(),title:'',at:Date.now(),msgs:[]}];if(!curChat())C.cur=C.chats[0].id;useChat(C.cur);saveChats();return}
+  const o=e.target.closest('[data-cid]');if(o){useChat(o.dataset.cid);saveChats()}
+};
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-ask]');if(a){openDrawer(a.dataset.ask);return}
+  const c=e.target.closest('[data-chip]');if(c){$('#dq').value=c.textContent;sendQ()}
+});
+$('#dform').onsubmit=e=>{e.preventDefault();sendQ()};
+$('#dq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendQ()}});
+function sendQ(force=false){
+  const q=$('#dq').value.trim();if(!q||C.busy)return;
+  const found=scan(q);
+  if(found.length&&!force){
+    $('#dwarn').innerHTML=`<div class="dwarn"><strong>This looks sensitive:</strong> ${esc(found.join('; '))}<div class="row"><button class="mini" data-dw="mask">Mask and send</button><button class="mini" data-dw="edit">Edit</button><button class="mini" data-dw="go">Send anyway</button></div></div>`;
+    return;
+  }
+  $('#dwarn').innerHTML='';
+  chat(q);
+}
+$('#dwarn').onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;const a=b.dataset.dw;
+  if(a==='mask'){$('#dq').value=mask($('#dq').value);$('#dwarn').innerHTML='';chat($('#dq').value.trim())}
+  else if(a==='go'){$('#dwarn').innerHTML='';chat($('#dq').value.trim())}
+  else{$('#dwarn').innerHTML='';$('#dq').focus()}};
+async function chat(q){
+  if(!q)return;
+  $('#dq').value='';C.busy=true;$('#dsend').disabled=true;$('#dnew').disabled=true;
+  C.msgs.push({role:'user',content:q});C.msgs.push({role:'assistant',content:''});
+  const idx=C.msgs.length-1;renderMsgs(idx);
+  const history=C.msgs.slice(0,-2).slice(-8).map(m=>(m.role==='user'?'User: ':'DataQonix: ')+cut(m.content,1200)).join('\n');
+  const prompt=`You are "Ask DataQonix", the built-in assistant of DataQonix, an AI data engineering agent (tools: Plan a requirement, Review SQL, Data quality, Ship to Snowflake deploy pack, History).
+Answer the user's question using the CURRENT SCREEN CONTEXT below. If the answer is not in the context, answer from general data engineering knowledge and say so briefly.
+Rules: very simple English. Short answers: 2-6 bullets or a few short sentences. Use Markdown (bullets, **bold**, fenced sql only when code helps). Be honest: if something is unclear or risky, say it. You cannot see the user's real Snowflake account or data. Never ask for real data, table names or credentials; if they need it, tell them to use CoCo inside their company.
+
+CURRENT SCREEN CONTEXT:
+${contextText()}
+
+${history?'CONVERSATION SO FAR:\n'+history+'\n\n':''}User question: ${q}`;
+  try{
+    if(!sample)throw {message:'The AI is not available right now. Please refresh the page and try again.'};
+    let last=0;
+    const r=await sample(prompt,{modelTier:'default',cache:false,onText:({text})=>{C.msgs[idx].content=text;const now=Date.now();if(now-last>120){last=now;renderMsgs(idx)}}});
+    C.msgs[idx].content=String(r.text||C.msgs[idx].content||'').trim()||'Sorry, I could not answer that. Please try again.';
+  }catch(e){C.msgs[idx].content='**Could not answer:** '+errMsg(e)}
+  C.busy=false;$('#dsend').disabled=!sample;$('#dnew').disabled=false;renderMsgs();
+  {const c=curChat();if(c){if(!c.title)c.title=q.replace(/\s+/g,' ').slice(0,60);c.at=Date.now();C.chats=[c,...C.chats.filter(x=>x!==c)];$('#ctitle').textContent=c.title}}
+  saveChats();renderChatList();
+}
+
+/* ================= restore & start ================= */
+{const d=store.get('dqx1');if(d){$('#req').value=d.req||'';if(d.target)$('#target').value=d.target;if(d.ai)$('#ai').value=d.ai;S.qs=d.qs||[];S.restated=d.restated||'';S.plan=d.plan||null}}
+{const d=store.get('dqx2');if(d){$('#sql').value=d.sql||'';['wh','tsize','freq'].forEach(id=>{if(d[id])$('#'+id).value=d[id]});R.out=d.out||null}}
+{const d=store.get('dqxChats');
+  if(d&&Array.isArray(d.chats)&&d.chats.length){C.chats=d.chats.map(c=>({id:String(c.id),title:String(c.title||''),at:+c.at||Date.now(),msgs:(c.msgs||[]).filter(m=>m&&m.content)}));C.cur=d.cur}
+  else{const old=(store.get('dqxChat')||[]).filter(m=>m&&m.content);const u=old.find(m=>m.role==='user');C.chats=[{id:chatId(),title:u?String(u.content).slice(0,60):'',at:Date.now(),msgs:old}]}
+  if(!curChat())C.cur=C.chats[0].id;useChat(C.cur);}
+syncT();syncA();cnt();scnt();
+if(S.plan){renderPlan();go(3,false)}else if(S.qs.length){renderQs();go(2,false)}else go(1,false);
+renderReview();
+for(const id of ['q','s']){const d=store.get(GT[id].key);if(d)gLoad(id,d);else gCount(id)}
+const startPage=store.get('dqxPage');show(Object.keys(NAMES).includes(startPage)?startPage:'home');
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#ov').classList.contains('show'))closeOv();else if($('#drawer').classList.contains('open'))closeDrawer()});
+
+/* ================= connect ================= */
+const setAI=ok=>{
+  $$('[data-aistate]').forEach(p=>p.textContent=ok?'AI is ready · usually 20 to 40 seconds':'The AI is not available right now. Please refresh the page.');
+  $$('[data-status]').forEach(s=>{s.classList.toggle('on',ok);s.querySelector('span').textContent=ok?'Agent ready':'Agent offline in this view'});
+  $('#go1').disabled=!ok;$('#rGo').disabled=!ok;$('#qGo').disabled=!ok;$('#sGo').disabled=!ok;$('#dsend').disabled=!ok;
+};
+/* Two homes, one app:
+   - inside Claude (claude.ai artifact): Claude answers and speaks
+   - on the web (Netlify): our own server at /api/ask answers, the browser's built-in voice speaks */
+function serverSample(){
+  const call=async(prompt,mode)=>{
+    let r;
+    try{r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,mode})})}
+    catch(e){throw {message:'Could not reach the DataQonix server. Check your internet and try again.'}}
+    let d={};try{d=JSON.parse(await r.text())}catch(e){d={error:'The server sent an unreadable answer. Please try again.'}}
+    const st=d.status||r.status;
+    if(!r.ok||d.error)throw {code:st===429?'rate_limited':undefined,message:d.error||('Server error '+st)};
+    return d;
+  };
+  const f=async(prompt,opts={})=>{const d=await call(prompt,'text');const text=String(d.text||'');if(opts.onText)opts.onText({text});return {text}};
+  f.json=async prompt=>{const d=await call(prompt,'json');if(!d.result||typeof d.result!=='object')throw {message:'The AI answer was incomplete. Please try again.'};return d.result};
+  return f;
+}
+function browserTTS(){
+  const ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return null;
+  let stopped=false;
+  return {
+    speak:items=>new Promise(done=>{
+      ss.cancel();stopped=false;const list=items.map(i=>i.text);let i=0;
+      const next=()=>{if(stopped||i>=list.length)return done();const u=new SpeechSynthesisUtterance(list[i++]);u.lang='en-US';u.rate=1;u.onend=next;u.onerror=()=>done();ss.speak(u)};
+      next();
+    }),
+    stop(){stopped=true;ss.cancel()}
+  };
+}
+if(window.claude&&typeof claude.use==='function'){
+  claude.use('sample').then(s=>{sample=s;setAI(!!s)}).catch(()=>setAI(false));
+  claude.use('tts').then(t=>{if(t){tts=t;document.body.classList.remove('notts')}}).catch(()=>{});
+}else{
+  sample=serverSample();setAI(true);
+  tts=browserTTS();if(tts)document.body.classList.remove('notts');
+}
+}
+</script>
+
+</body>
+</html>

@@ -1,13 +1,10 @@
+# DataQonix on Netlify: a plain web page (no build step) + one edge function for the AI.
 [build]
-  command = "npm run build"
-  publish = "dist"
-  functions = "netlify/functions"
+  publish = "site"
+  command = "echo 'No build needed'"
 
-[build.environment]
-  NODE_VERSION = "20"
-
-# Single-page app: send unknown routes to index.html
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
