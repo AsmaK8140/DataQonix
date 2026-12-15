@@ -191,6 +191,7 @@ textarea.mono{font:400 14px/1.6 var(--mono);min-height:220px;background:var(--co
 .otabs::-webkit-scrollbar,.side::-webkit-scrollbar{display:none}
 .otabs button{flex:none;min-height:42px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mute);padding:0 12px;margin-bottom:-1px}
 .otabs button:hover{background:transparent;color:var(--ink)}
+.otabs button:focus-visible{outline:none;background:var(--soft);border-radius:6px 6px 0 0}
 .otabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
 .sec{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .sechead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 10px 18px;background:var(--side);border-bottom:1px solid var(--line)}
@@ -858,7 +859,7 @@ Return ONLY JSON with these keys. In every pipe table, put each row on its own l
 "score": integer 0-100, the cost and quality health of the ORIGINAL query.
 "summary": one plain sentence.
 "problems": a Markdown pipe table: Severity (High/Medium/Low) | Problem | Why it costs or breaks | Fix. Most important first.
-"optimized": one fenced sql code block with the rewritten query and short comments on changed lines.
+"optimized": one fenced sql code block (start with \`\`\`sql, one clause per line) with the rewritten query and short comments on changed lines.
 "credits": Markdown bullets, each short: warehouse size advice; clustering or search optimization only if it fits the table size; incremental load, materialized view or dynamic table if it runs often; result cache; auto-suspend.
 "diff": a Markdown pipe table: Before | After | Why it helps.
 "prompt": PLAIN TEXT, no markdown: a ready prompt for CoCo (Snowflake Cortex Code) to apply and validate these changes inside the company account: map the generic names to real tables, compare row counts and results between the old and new query, check partitions scanned in the query profile, and keep compute low while testing.
@@ -874,13 +875,17 @@ Query:
   }catch(e){$('#rout').innerHTML='';showErr('#errR',e)}
   busy=false;$('#rGo').disabled=!sample;renderCtx();
 }
+/* Gemini sometimes sends SQL as plain text on one line: show it as a formatted sql block. */
+function asSql(t){t=String(t||'').trim();if(/```/.test(t)||!/^(--|select|with|create|insert|merge|update|delete)\b/i.test(t))return t;
+  if(!/\n/.test(t))t=t.replace(/\s+(FROM|(?:LEFT |RIGHT |INNER |FULL |CROSS )?(?:OUTER )?JOIN|WHERE|AND|OR|GROUP BY|HAVING|QUALIFY|ORDER BY|LIMIT|UNION(?: ALL)?)\s+/g,(m,k)=>'\n'+(/^(AND|OR)$/.test(k)?'  ':'')+k+' ');
+  return '```sql\n'+t+'\n```'}
 function renderReview(){
   const o=R.out;if(!o){$('#rout').innerHTML='';return}
   const cls=o.score>=75?'hi':o.score>=50?'mid':'lo';
   $('#rout').innerHTML=`<div class="reshead"><h2>Review result</h2><button class="mini" id="rCopyAll">Copy all</button></div>
   <div class="score"><span class="ring ${cls}" style="--p:${o.score}"><span>${o.score}</span></span><div><strong>Cost &amp; quality health</strong><p>${esc(o.summary)}</p>
   <div class="btns"><button class="mini spk" data-speak="r:summary" aria-pressed="false">${LISTEN}</button><button class="mini" data-ask="Explain this SQL review in simple words. What should I fix first?">Ask about this review</button></div></div></div>`
-  +tabBar('rev',RSECS.map(s=>s[2]))+RSECS.map(([k,t],i)=>secHtml('rev',i,'',t,'r:'+k,'r:'+k,k==='prompt'?'<div class="promptbox">'+esc(o[k])+'</div>':md(o[k]))).join('');
+  +tabBar('rev',RSECS.map(s=>s[2]))+RSECS.map(([k,t],i)=>secHtml('rev',i,'',t,'r:'+k,'r:'+k,k==='prompt'?'<div class="promptbox">'+esc(o[k])+'</div>':md(k==='optimized'?asSql(o[k]):o[k]))).join('');
   $('#rCopyAll').onclick=e=>copy(RSECS.map(([k,t])=>`## ${t}\n\n${o[k]}`).join('\n\n'),e.currentTarget);
 }
 
