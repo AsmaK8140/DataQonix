@@ -51,7 +51,7 @@ async function discoverModels(key) {
 }
 
 async function callGemini(key, model, prompt, json, timeoutMs, lowThinking = true) {
-  const generationConfig = { temperature: 0.4, maxOutputTokens: 8192 };
+  const generationConfig = { temperature: 0.4, maxOutputTokens: 16384 };
   if (json) generationConfig.responseMimeType = "application/json";
   if (lowThinking) generationConfig.thinkingConfig = { thinkingLevel: "low" };
   const ctrl = new AbortController();
@@ -82,6 +82,7 @@ async function callGemini(key, model, prompt, json, timeoutMs, lowThinking = tru
   const text = (data?.candidates?.[0]?.content?.parts || [])
     .filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("").trim();
   if (!text) throw new AIError(502, "The AI sent an empty answer.");
+  if (json && data?.candidates?.[0]?.finishReason === "MAX_TOKENS") throw new AIError(502, "The AI answer was cut off.");
   return json ? { result: parseJSON(text) } : { text };
 }
 
@@ -93,6 +94,7 @@ async function answer(prompt, json) {
   let models = fromEnv.length ? fromEnv : [...DEFAULT_MODELS];
   const start = Date.now();
   let lastErr, triedDiscovery = false;
+  const retried = new Set();
 
   for (let i = 0; i < models.length; i++) {
     const left = TOTAL_BUDGET_MS - (Date.now() - start);
@@ -101,6 +103,10 @@ async function answer(prompt, json) {
       return await callGemini(key, models[i], prompt, json, Math.min(left, 90000));
     } catch (err) {
       lastErr = err;
+      // Busy or a broken answer: try the same model once more before moving on.
+      if ([500, 502, 503].includes(err.status) && !retried.has(models[i]) && TOTAL_BUDGET_MS - (Date.now() - start) > 30000) {
+        retried.add(models[i]); i--; continue;
+      }
       // Model name not found: ask Google which models this key can use, and try those.
       if (err.status === 404 && !triedDiscovery) {
         triedDiscovery = true;

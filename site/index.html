@@ -678,19 +678,20 @@ function loading(el,msg,steps,every=4000){
 /* ---------------- tiny markdown ---------------- */
 function md(src){
   const inl=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
-  const L=String(src||'').replace(/\r/g,'').split('\n');let o='',i=0;
+  const L=String(src||'').replace(/\r/g,'').split('\n').flatMap(x=>/\|\s*:?-{3,}:?\s*\|/.test(x)&&/\|\s*\|\s*\S/.test(x.replace(/\|[\s:|-]*-{3}[\s:|-]*\|/,'|SEP|'))&&!/^\s*\|[\s:|-]+\|?\s*$/.test(x)?x.replace(/\|\s*\|(?=\s*\S)/g,'|\n|').split('\n'):[x]);let o='',i=0;
+  const pipes=x=>(String(x).match(/\|/g)||[]).length, isRow=(x,j)=>/^\s*\|/.test(x)||(pipes(x)>=2&&!/`/.test(x)&&(pipes(L[j+1]||'')>=2||pipes(L[j-1]||'')>=2));
   while(i<L.length){
     const l=L[i];
     if(/^\s*```/.test(l)){const lang=l.replace(/^\s*```/,'').trim();const b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;
       o+=`<div class="code"><div class="codebar"><span>${esc(lang||'code')}</span><button class="mini" data-copycode>Copy</button></div><pre><code>${esc(b.join('\n'))}</code></pre></div>`;continue}
-    if(/^\s*\|/.test(l)){let rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
-      rows=rows.filter(r=>!/^\s*\|[\s:|-]+\|?\s*$/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+    if(isRow(l,i)){let rows=[];while(i<L.length&&L[i].trim()&&isRow(L[i],i))rows.push(L[i++]);
+      rows=rows.filter(r=>!/^\s*\|?[\s:|-]+\|?\s*$/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
       const [h,...b]=rows;if(h)o+=`<div class="scroll"><table class="stack"><thead><tr>${h.map(c=>'<th>'+inl(c)+'</th>').join('')}</tr></thead><tbody>${b.map(r=>'<tr>'+r.map(c=>'<td>'+inl(c)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;continue}
     if(/^#{1,6}\s/.test(l)){o+='<h4>'+inl(l.replace(/^#+\s*/,''))+'</h4>';i++;continue}
     if(/^\s*[-*]\s/.test(l)){const b=[];while(i<L.length&&/^\s*[-*]\s/.test(L[i]))b.push(L[i++].replace(/^\s*[-*]\s/,''));o+='<ul>'+b.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ul>';continue}
     if(/^\s*\d+[.)]\s/.test(l)){const b=[];while(i<L.length&&/^\s*\d+[.)]\s/.test(L[i]))b.push(L[i++].replace(/^\s*\d+[.)]\s/,''));o+='<ol>'+b.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ol>';continue}
     if(!l.trim()){i++;continue}
-    const b=[];while(i<L.length&&L[i].trim()&&!/^\s*(```|\||#|[-*]\s|\d+[.)]\s)/.test(L[i]))b.push(L[i++]);
+    const b=[];while(i<L.length&&L[i].trim()&&!isRow(L[i],i)&&!/^\s*(```|\||#|[-*]\s|\d+[.)]\s)/.test(L[i]))b.push(L[i++]);
     if(!b.length){b.push(l);i++}
     o+='<p>'+inl(b.join(' '))+'</p>';
   }
@@ -801,7 +802,7 @@ async function getPlan(){
 Rules: very simple English, short bullets, no long paragraphs. Use generic, masked names only (e.g. raw.orders, stg_orders, fct_orders, dim_customer, dim_region, dim_date). Never invent real company names. Explain every assumption.
 Starter code target: ${dbt?'a dbt model (Jinja ref/source, config block) plus a schema.yml with tests':'Snowflake SQL (CREATE OR REPLACE VIEW or TABLE)'}.
 Keep Snowflake compute low: filter early, select only needed columns, never SELECT * or alias.*, incremental where it fits.
-Return ONLY JSON with exactly these keys. Each value is a Markdown string (use "- " bullets, **bold**, "### " headings, pipe tables, and \`\`\` fenced code):
+Return ONLY JSON with exactly these keys. Each value is a Markdown string (use "- " bullets, **bold**, "### " headings, pipe tables (each row on its own line, starting and ending with |, with a |---| line under the header), and \`\`\` fenced code):
 "manager": 3-5 bullets: what the manager really wants, the decision it supports, what "done" looks like.
 "spec": ### Metrics (pipe table: Metric | Formula | Notes), ### Filters, ### Business rules, ### Edge cases, ### Assumptions.
 "model": one line stating the grain, then a pipe table: Table | Type | Grain | Keys | Main columns; then 2-3 bullets on joins and how changing dimensions are handled.
@@ -853,7 +854,7 @@ async function review(){
 Review the query below. Context: warehouse size: ${$('#wh').value}; biggest table: ${$('#tsize').value}; runs: ${$('#freq').value}.
 Find real problems only, for example: correctness bugs, SELECT *, functions on filter columns that block partition pruning, join fan-out and duplicate rows, missing filters, unnecessary ORDER BY or DISTINCT, repeated scans of the same table, full refresh that could be incremental, a warehouse that is too big or too small. Do not invent problems. If the query is already good, say so.
 Rules: very simple English, short bullets. Keep table and column names exactly as given. Never ask for real data. In the rewrite never use * or alias.* : list explicit columns, and if you do not know them use clear placeholders like i.<needed_column>. The rewrite must return the same intended result unless it fixes a bug, and then say so clearly.
-Return ONLY JSON with these keys:
+Return ONLY JSON with these keys. In every pipe table, put each row on its own line, starting and ending with |, with a |---| line under the header:
 "score": integer 0-100, the cost and quality health of the ORIGINAL query.
 "summary": one plain sentence.
 "problems": a Markdown pipe table: Severity (High/Medium/Low) | Problem | Why it costs or breaks | Fix. Most important first.
@@ -910,7 +911,7 @@ Columns:
 """${$('#qCols').value.trim()}"""
 Write the checks as: ${$('#qOutv').value}. ${$('#qOutv').value.startsWith('dbt')?'Use schema.yml generic tests (not_null, unique, accepted_values, relationships), dbt_utils only where it really helps, source freshness, and singular SQL tests for business rules.':$('#qOutv').value.includes('DMF')?'Use Snowflake system DMFs (SNOWFLAKE.CORE.NULL_COUNT, DUPLICATE_COUNT, UNIQUE_COUNT, ROW_COUNT, FRESHNESS) and small custom DMFs for business rules, with ALTER TABLE ... SET DATA_METRIC_SCHEDULE and ADD DATA METRIC FUNCTION.':'Write each check as a query that returns failing rows (0 rows = pass).'}
 Rules: very simple English, short bullets. Keep the given names exactly, generic only. Only real, useful checks: keys, amounts, dates, status codes, SCD validity windows, duplicates from late or replayed data. Mark each check warn or error. Keep compute low: check only the latest load window on big tables, use a small warehouse, avoid full scans.
-Return ONLY JSON with these keys:
+Return ONLY JSON with these keys. In every pipe table, put each row on its own line, starting and ending with |, with a |---| line under the header:
 "summary": one plain sentence about the biggest risk.
 "test_count": integer, number of checks you wrote.
 "risky_count": integer, number of risky columns.
@@ -934,7 +935,7 @@ Return ONLY JSON with these keys:
 What is being shipped: """${$('#sWhat').value.trim()}"""
 Runs: ${$('#sSched').value}. New data per run: ${$('#sVol').value}. Credit budget per day: ${$('#sBudget').value}. Preferred method: ${$('#sMethod').value}. Environments: ${$('#sEnv').value}.
 Rules: very simple English, short bullets. Generic names and placeholders only, like <your_db>, <your_schema>, <your_warehouse>, <your_role>; never real account names. Prefer the smallest warehouse that works, AUTO_SUSPEND = 60, incremental processing, and a resource monitor. Be honest: credit numbers are rough estimates, say what they depend on.
-Return ONLY JSON with these keys:
+Return ONLY JSON with these keys. In every pipe table, put each row on its own line, starting and ending with |, with a |---| line under the header:
 "summary": one plain sentence: what to use and why.
 "approach_name": short label, e.g. "Dynamic table, 1 hour target lag".
 "credits": short rough estimate per day, e.g. "about 1 to 2".
